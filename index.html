@@ -312,7 +312,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.15.0',SURUM_TARIH='26.11.2026';
+const SURUM='1.15.1',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1603,6 +1603,14 @@ function ekstreXlsx(id,bas,bit,cekGoster){
   ['',XT('SONUÇ'),F('IF(G'+tr+'>0.004,"'+fq+', '+cn+' firmasından alacaklıdır (tutar: ₺"&FIXED(G'+tr+',2)&")",IF(G'+tr+'<-0.004,"'+cn+' firması, '+fq+' firmasından alacaklıdır (tutar: ₺"&FIXED(-G'+tr+',2)&")","Taraflar arasında borç/alacak bulunmamaktadır (hesap kapalı)"))',0,durum)],
   []];
  const sayfalar=[{ad:'Cari Ekstre',ust,freeze:false,kol:[{b:'Tarih',w:12},{b:'İşlem',w:46},{b:'Detay',w:34},{b:'Fatura',w:12},{b:'Borç (₺)',w:18},{b:'Alacak (₺)',w:18},{b:'Bakiye (₺)',w:18}],satir:sat}];
+ /* bekleyen çek/senet: Excel'de ayrı sayfada da listelenir (bakiyeye zaten dahildir) */
+ const bek=db.cekler.filter(x=>x.cariId===id&&x.durum==='bekliyor').sort((a,b)=>String(a.vade||'9').localeCompare(String(b.vade||'9')));
+ if(bek.length){
+  const U2=4,B0=U2+2,bs=bek.map(x=>[x.tur==='cek'?'Çek':'Senet',x.no||'',x.yon==='alacak'?'Alacak (bizim alacağımız)':'Verecek (bizim borcumuz)',XD(x.tarih),x.vade?XD(x.vade):'',x.banka||'',x.yon==='alacak'?XM(x.tutar):'',x.yon==='verecek'?XM(x.tutar):'']);
+  const bson=B0+bs.length-1,brg=col=>'$'+col+'$'+B0+':$'+col+'$'+Math.max(bson,B0);
+  bs.push([XT('TOPLAM'),'','','','','',F('SUM('+brg('G')+')',5,yuvarla(bek.filter(x=>x.yon==='alacak').reduce((a,x)=>a+x.tutar,0))),F('SUM('+brg('H')+')',5,yuvarla(bek.filter(x=>x.yon==='verecek').reduce((a,x)=>a+x.tutar,0)))]);
+  sayfalar.push({ad:'Bekleyen Çek-Senet',ust:[{baslik:'BEKLEYEN ÇEK / SENETLER'},['',XB('Cari'),c.ad+(c.yil?' ('+c.yil+')':'')],['',XB('Not'),'Vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır. Bu kayıtlar Cari Ekstre sayfasındaki bakiyeye zaten dahildir; bilgi amaçlı listelenmiştir.'],[]],freeze:false,kol:[{b:'Tür',w:10},{b:'No',w:14},{b:'Yön',w:26},{b:'Alındığı / verildiği',w:18},{b:'Vade',w:12},{b:'Banka',w:18},{b:'Alınacak (₺)',w:16},{b:'Verilecek (₺)',w:16}],satir:bs});
+ }
  return xlsxYaz(sayfalar);
 }
 /* ---------- Aylık KDV özeti ---------- */
