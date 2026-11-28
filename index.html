@@ -312,7 +312,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.12.1',SURUM_TARIH='26.11.2026';
+const SURUM='1.13.0',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -609,14 +609,33 @@ async function yedekDriveApi(icerik,ad){
  }catch(e){}
  return {...yeni,silinen,yil:new Date().getFullYear()};
 }
-async function driveGeriYukle(){
+async function driveSonYedek(tok){
+ const L=await driveFetch(tok,'https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=createdTime%20desc&fields=files(id,name,createdTime)&q='+encodeURIComponent("trashed=false and name contains 'sanilift-yedek-' and mimeType='application/json'"));
+ return (L.files||[]).find(x=>/^sanilift-yedek-.*\.json$/.test(x.name))||null}
+async function driveKontrol(){
+ try{
+  toast('Google Drive\'a bağlanılıyor…',3000);
+  const tok=await driveToken();lsSet('driveBagli','1');
+  const f=await driveSonYedek(tok);
+  if(!f){toast('Drive\'da kayıtlı yedek yok. Önce "Google Drive\'a Yedekle" ile bir yedek alın',6000);return}
+  const dt=new Date(f.createdTime).getTime(),yer=lsGet(BKEY)?new Date(lsGet(BKEY)).getTime():0,tarih=new Date(f.createdTime).toLocaleString('tr-TR');
+  if(dt<=yer+60000){toast('✓ Bu cihaz güncel. Drive\'daki son yedek: '+tarih,5000);return}
+  const m=$('#modal');m.innerHTML='<div class="box"><h3>☁️ Drive\'da daha yeni yedek var</h3><p style="color:var(--mut);line-height:1.6;font-size:14px;margin:10px 0">Son yedek: <b>'+esc(tarih)+'</b>'+(dirty?'<br><b style="color:var(--y)">⚠️ Bu cihazda yedeklenmemiş değişiklikler var. Şimdi yüklerseniz bunlar kaybolur.</b>':'')+'</p><div class="row end" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" id="dk_s">Sonra</button>'+(dirty?'<button class="btn ghost" id="dk_y">Önce bu cihazı yedekle</button>':'')+'<button class="btn" id="dk_u">Şimdi yükle</button></div></div>';
+  m.classList.add('open');$('#dk_s').onclick=closeM;$('#dk_u').onclick=()=>{closeM();driveGeriYukle(tok)};const y=$('#dk_y');if(y)y.onclick=()=>{closeM();yedekDrive()};
+ }catch(e){if(e&&e.iptal){toast('Google bağlantısı iptal edildi');return}toast('Drive kontrol edilemedi: '+(e&&e.message||'hata'),6000)}
+}
+function driveAcilisSor(){
+ const m=$('#modal');if(m.classList.contains('open'))return false;
+ m.innerHTML='<div class="box"><h3>☁️ Drive yedeğini kontrol edelim mi?</h3><p style="color:var(--mut);line-height:1.6;font-size:14px;margin:10px 0">Başka cihazdan alınmış daha yeni bir yedek olup olmadığına bakılır. Hiçbir şey kendiliğinden yüklenmez, önce size sorulur.</p><div class="row end"><button class="btn ghost" id="da_s">Sonra</button><button class="btn" id="da_k">☁️ Kontrol et</button></div></div>';
+ m.classList.add('open');$('#da_s').onclick=closeM;$('#da_k').onclick=()=>{closeM();driveKontrol()};return true}
+async function driveGeriYukle(tok0){
  if(!yonetici()){toast('Yedek yükleme yalnızca yöneticiler içindir',4000);return}
  if(!driveUygun()){toast('Drive bağlantısı yalnızca GitHub Pages adresindeki sürümde çalışır',5000);return}
  try{
   toast('Google Drive\'a bağlanılıyor…',3000);
-  const tok=await driveToken(),q=encodeURIComponent,F='https://www.googleapis.com/drive/v3/files';
-  const L=await driveFetch(tok,F+'?pageSize=20&orderBy=createdTime%20desc&fields=files(id,name,createdTime)&q='+q("trashed=false and name contains 'sanilift-yedek-' and mimeType='application/json'"));
-  const f=(L.files||[]).find(x=>/^sanilift-yedek-.*\.json$/.test(x.name));
+  const tok=(typeof tok0==='string'&&tok0)||await driveToken(),F='https://www.googleapis.com/drive/v3/files';
+  lsSet('driveBagli','1');
+  const f=await driveSonYedek(tok);
   if(!f){toast('Drive\'da kayıtlı yedek bulunamadı. Önce "Google Drive\'a Yedekle" ile bir yedek alın',6000);return}
   const r=await fetch(F+'/'+f.id+'?alt=media',{headers:{Authorization:'Bearer '+tok}});
   if(!r.ok)throw new Error('Drive '+r.status);
@@ -627,7 +646,7 @@ async function driveGeriYukle(){
 async function yedekDrive(){
  const ad='sanilift-yedek-'+tarihSaat()+'.json',icerik=await zarfMetni(),basari=()=>{lsSet(BKEY,new Date().toISOString());dirty=false;if(ROUTE==='panel'||ROUTE==='ayarlar')render()};
  if(driveUygun()){
-  try{toast('Google Drive\'a yükleniyor…',3000);const r=await yedekDriveApi(icerik,ad);basari();toast('✓ Drive\'a yedeklendi: Sanilift Muhasebe / Yedek '+r.yil+' / '+r.name+(r.silinen?' ('+r.silinen+' eski yedek çöp kutusuna taşındı)':''),7000);return}
+  try{toast('Google Drive\'a yükleniyor…',3000);const r=await yedekDriveApi(icerik,ad);lsSet('driveBagli','1');basari();toast('✓ Drive\'a yedeklendi: Sanilift Muhasebe / Yedek '+r.yil+' / '+r.name+(r.silinen?' ('+r.silinen+' eski yedek çöp kutusuna taşındı)':''),7000);return}
   catch(e){if(e&&e.iptal){toast('Google bağlantısı iptal edildi');return}toast('Drive\'a doğrudan yüklenemedi ('+(e&&e.message||'hata')+'). Paylaşım yolu deneniyor…',5000)}
  }
  try{
@@ -890,6 +909,9 @@ const pnf=new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFraction
 function pn(v){return pnf.format(Math.round((v||0)*100)/100)}
 function yuvarla(v){return Math.round(v*100)/100}
 function borcSutunu(h){if(h.tip==='satis'||h.tip==='odeme')return true;if(h.tip==='alis'||h.tip==='tahsilat')return false;if(h.tip==='devira')return h.yon!=='verecek';return h.yon==='verecek'}
+/* vadesi gelmemiş / henüz kapanmamış çek-senet (cari bakiyesine dahildir, PDF/Excel ekstrede gösterilmez) */
+function bekleyenCek(id){const o={alacak:0,verecek:0,adet:0};db.cekler.filter(c=>c.cariId===id&&c.durum==='bekliyor').forEach(c=>{if(c.yon==='alacak')o.alacak+=c.tutar;else o.verecek+=c.tutar;o.adet++});o.alacak=yuvarla(o.alacak);o.verecek=yuvarla(o.verecek);return o}
+const bekleyenSatir=(id,css)=>{const k=bekleyenCek(id);return k.adet?`<div style="${css||'margin-top:4px;font-size:12px'}"><span style="color:var(--y)">🕓 Bekleyen çek/senet (${k.adet})</span>${k.alacak?` · <span class="green">Alınacak: ${fmt(k.alacak)}</span>`:''}${k.verecek?` · <span class="red">Verilecek: ${fmt(k.verecek)}</span>`:''}</div>`:''};
 function ekstreSatirlari(id){
  const out=[],tn={satis:'Satış',alis:'Alış',odeme:'Ödeme',tahsilat:'Tahsilat',devira:'Önceki yıldan devir',devirk:'Yeni yıl carisine devir'};
  db.hareketler.filter(h=>h.cariId===id).forEach(h=>{
@@ -897,7 +919,7 @@ function ekstreSatirlari(id){
   out.push({t:h.tarih,ad:String(h.tip).startsWith('devir')?(h.aciklama||tn[h.tip]):tn[h.tip]+(odemeEtiket(h)?' ('+odemeEtiket(h)+')':'')+(h.urun?': '+h.urun:(h.aciklama?': '+h.aciklama:'')),alt:'',adet:p?h.adet:null,birim:p?hsap(h).birim:null,ara:p?hsap(h).ara:null,kv:p?hsap(h).kv:null,oran:p?h.kdv:null,fatura:h.fatura||'',
    borc:borcSutunu(h)?t:0,alacak:borcSutunu(h)?0:t});
  });
- db.cekler.filter(c=>c.cariId===id&&c.durum!=='odenmedi').forEach(c=>{
+ db.cekler.filter(c=>c.cariId===id&&c.durum!=='odenmedi'&&c.durum!=='bekliyor').forEach(c=>{
   out.push({t:c.tarih,ad:(c.tur==='cek'?'Çek':'Senet')+(c.yon==='alacak'?' alındı':' verildi')+' · No: '+c.no,alt:c.vade?'Vade: '+fd(c.vade):'',fatura:'',
    borc:c.yon==='verecek'?c.tutar:0,alacak:c.yon==='alacak'?c.tutar:0});
  });
@@ -1337,6 +1359,24 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
   P.yaz(L,289,altBaslik,{boyut:7.5,renk:MUT});
   P.yaz(Rr,289,'Sayfa '+(i+1)+' / '+n,{boyut:7.5,renk:MUT,hiza:'sag'});}
  return P.bitir(dosyaBaslik||'Hazine Raporu');
+}
+function aySonuForm(){
+ const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+ const m=$('#modal');m.innerHTML='<div class="box"><h3>📦 Ay Sonu Paketi (Mali Müşavir)</h3><p style="color:var(--mut);font-size:13px;margin:8px 0;line-height:1.5">Seçtiğiniz ay için üç dosya hazırlanır: <b>Hazine raporu (PDF)</b> ve <b>Hazine raporu (Excel)</b> tüm bölümleriyle (kasa, banka, maaş, SGK, Bağ-Kur, giderler, çek/senet…) ve <b>Tüm Veri Excel</b> (cariler, KDV özeti dahil, tüm dönem).</p><label for="as_ay">Ay</label><input id="as_ay" type="month" value="'+v+'"><div class="row end" style="margin-top:12px"><button class="btn ghost" id="as_v">Vazgeç</button><button class="btn" id="as_o">📦 Hazırla</button></div></div>';
+ m.classList.add('open');$('#as_v').onclick=closeM;
+ $('#as_o').onclick=async()=>{
+  const ay=$('#as_ay').value;if(!/^\d{4}-\d{2}$/.test(ay)){toast('Ay seçin');return}
+  const [y,mo]=ay.split('-').map(Number),bas=ay+'-01',bit=ay+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0'),tum=HZ_BOLUM.map(x=>x[0]);
+  const btn=$('#as_o');btn.disabled=true;btn.textContent='Hazırlanıyor…';
+  try{
+   const sonuc=[];
+   for(const [ad,fn] of [['hazine-'+ay+'.pdf',()=>hazinePdf(tum,bas,bit,'Hazine - '+ay)],['hazine-'+ay+'.xlsx',async()=>hazineXlsx(tum,bas,bit)],['tum-veri-'+ay+'.xlsx',async()=>tumVeriXlsx()]]){
+    sonuc.push([ad,await dosyaKaydet(await fn(),ad)]);
+   }
+   closeM();const iyi=sonuc.filter(x=>x[1]==='ok').length;
+   toast(iyi===3?'3 dosya kaydedildi (PDF + 2 Excel)':iyi?'⚠️ '+iyi+' / 3 dosya kaydedildi':'Kaydetme iptal edildi',5500);
+  }catch(e){btn.disabled=false;btn.textContent='📦 Hazırla';toast('Paket hazırlanamadı: '+(e&&e.message||e),5000)}
+ };
 }
 function hazineForm(){
  const m=$('#modal');
@@ -2039,7 +2079,8 @@ let acilisYapildi=false;
 function acilisKontrol(){
  if(acilisYapildi||!OTURUM)return;acilisYapildi=true;
  try{vadeBildir(false)}catch(e){}
- if(!veriVarMi())return;
+  if(!veriVarMi())return;
+ if(driveUygun()&&lsGet('driveBagli')&&driveAcilisSor())return;
  const s=lsGet(BKEY),gun=s?Math.floor((Date.now()-new Date(s))/864e5):null;
  if(s&&gun<7)return;
  const m=$('#modal');if(m.classList.contains('open'))return;
@@ -2212,7 +2253,7 @@ function pgCariler(){
 function cariListe(list){
  if(!list.length)return '<div class="empty">Cari bulunamadı.</div>';
  return list.map(c=>{const b=bakiye(c.id);return `<div class="card cari" onclick="go('cari/${c.id}')">
-  <div><h3>${esc(c.ad)} <span class="tag t-devira" style="font-size:11px;vertical-align:middle">${esc(c.yil)}</span>${c.hesap?` <span class="tag" style="font-size:11px;vertical-align:middle">${esc(c.hesap)}</span>`:''}</h3><small>${esc([c.tel,c.eposta].filter(Boolean).join(' · '))}</small><div style="margin-top:6px;font-size:12px"><span class="green">Alacak: ${fmt(b.alacak)}</span> · <span class="${b.verecek>0?'red':'green'}">Verecek: ${fmt(b.verecek)}</span></div></div>
+  <div><h3>${esc(c.ad)} <span class="tag t-devira" style="font-size:11px;vertical-align:middle">${esc(c.yil)}</span>${c.hesap?` <span class="tag" style="font-size:11px;vertical-align:middle">${esc(c.hesap)}</span>`:''}</h3><small>${esc([c.tel,c.eposta].filter(Boolean).join(' · '))}</small><div style="margin-top:6px;font-size:12px"><span class="green">Alacak: ${fmt(b.alacak)}</span> · <span class="${b.verecek>0?'red':'green'}">Verecek: ${fmt(b.verecek)}</span></div>${bekleyenSatir(c.id)}</div>
   <div class="r"><small>Genel Toplam</small><br><b class="${clr(b.net)}" style="font-size:18px">${fmt(b.net)}</b></div></div>`}).join('');
 }
 function aramaYap(){$('#cl').innerHTML=cariListe(cariFiltre())}
@@ -2269,6 +2310,7 @@ function pgCari(id){
   <div class="card stat "><small>VERECEK (borcumuz)</small><b class="${b.verecek>0?'red':'green'}">${fmt(b.verecek)}</b>${b.fazlaTah>0.004?`<small style="margin-top:4px">dahil: ${fmt(b.fazlaTah)} fazla tahsilat</small>`:''}</div>
   <div class="card stat "><small>GENEL TOPLAM</small><b class="${clr(b.net)}">${fmt(b.net)}</b></div>
  </div>
+ ${(()=>{const k=bekleyenCek(id);return k.adet?`<div class="card" style="margin:10px 0"><small style="color:var(--mut)">🕓 BEKLEYEN ÇEK / SENET (${k.adet} adet)</small><div style="margin-top:4px">${k.alacak?`<span class="green">Alınacak: <b>${fmt(k.alacak)}</b></span>`:''}${k.alacak&&k.verecek?' · ':''}${k.verecek?`<span class="red">Verilecek: <b>${fmt(k.verecek)}</b></span>`:''}</div><small style="display:block;margin-top:4px;color:var(--mut)">Bakiyeye dahildir. PDF ve Excel ekstrede gösterilmez ve ekstre bakiyesine katılmaz.</small></div>`:''})()}
  <div class="row" style="margin:14px 0">
   <button class="btn" onclick="hareketEkle('${id}','alis')">+ Alış</button>
   <button class="btn" onclick="hareketEkle('${id}','satis')">+ Satış</button>
@@ -2423,13 +2465,14 @@ function pgCek(){
  let list=db.cekler.slice().sort((a,b)=>(a.vade||'9').localeCompare(b.vade||'9'));
  if(cekFiltre==='alacak'||cekFiltre==='verecek')list=list.filter(c=>c.yon===cekFiltre);
  if(cekFiltre==='cek'||cekFiltre==='senet')list=list.filter(c=>c.tur===cekFiltre);
+ if(cekFiltre==='bekliyor')list=list.filter(c=>c.durum==='bekliyor');
  const tb=(k,l)=>`<button class="${cekFiltre===k?'on':''}" onclick="cekFiltre='${k}';render()">${l}</button>`;
  return `<div class="top"><h2>🧾 Çek / Senet</h2><div class="row"><button class="btn" onclick="cekEkle('')">+ Çek/Senet</button><button class="btn ghost" onclick="nakitKartEkle('nakit')">💵 Nakit</button><button class="btn ghost" onclick="nakitKartEkle('havale')">🏦 Banka Havalesi</button><button class="btn ghost" onclick="nakitKartEkle('kart')">💳 Kredi Kartı</button><button class="btn ghost" onclick="caprazEkle('')">🔁 Kartla Çapraz</button></div></div>
  <div class="grid g2" style="margin-bottom:14px">
   <div class="card stat"><small>ALACAK Çek/Senet (bekleyen)</small><b class="green">${fmt(t.alacak)}</b></div>
   <div class="card stat"><small>VERECEK Çek/Senet (bekleyen)</small><b class="red">${fmt(t.verecek)}</b></div>
  </div>
- <div class="tabs">${tb('hepsi','Hepsi')}${tb('alacak','Alacak')}${tb('verecek','Verecek')}${tb('cek','Çek')}${tb('senet','Senet')}</div>
+ <div class="tabs">${tb('hepsi','Hepsi')}${tb('bekliyor','🕓 Bekleyen ('+db.cekler.filter(c=>c.durum==='bekliyor').length+')')}${tb('alacak','Alacak')}${tb('verecek','Verecek')}${tb('cek','Çek')}${tb('senet','Senet')}</div>
  ${list.length?cekTablo(list):'<div class="empty">Kayıt yok.</div>'}
  ${nakitKartBolum()}
  <p style="color:var(--mut);font-size:12px;margin-top:10px">İpucu: Bir çeki "Tahsil et / Öde" yaparsanız ilgili carinin bakiyesinden düşer ve hazineye yansır.</p>`;
@@ -2536,7 +2579,7 @@ function pgHazine(){
  const h=hazine(),g=genel(),c=cekToplam(),tbk=taksitBekleyen();
  const ta=g.alacak+c.alacak+tbk.giris,tv=g.verecek+c.verecek+tbk.cikis,net=h.bakiye+ta-tv;
  const list=db.kasa.filter(k=>k.yon==='giris'&&!k.virman).sort((a,b)=>b.tarih.localeCompare(a.tarih));
- return `<div class="top"><h2><span class="kasaikon-b"><svg class="kasaikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="15" rx="2"/><rect x="5.5" y="6.5" width="13" height="9" rx="1"/><circle cx="11" cy="11" r="2.6"/><path d="M11 8.4v1.2M11 12.4v1.2M8.4 11h1.2M12.4 11h1.2"/><path d="M16.5 9.5v3"/><path d="M5.5 18.5v2M18.5 18.5v2"/></svg></span> Genel Hazine</h2><div class="row"><button class="btn" onclick="kasaEkle('giris')">+ Para Girişi</button><button class="btn ghost" onclick="go('giderler')">🧾 Giderler</button><button class="btn ghost" onclick="go('bankalar')">🏦 Banka Hesaplarım</button><button class="btn ghost" onclick="virmanEkle()">🔁 Virman</button><button class="btn ghost" onclick="hazineForm()">📄 Hazine Raporu (PDF/Excel)</button></div></div>
+ return `<div class="top"><h2><span class="kasaikon-b"><svg class="kasaikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="15" rx="2"/><rect x="5.5" y="6.5" width="13" height="9" rx="1"/><circle cx="11" cy="11" r="2.6"/><path d="M11 8.4v1.2M11 12.4v1.2M8.4 11h1.2M12.4 11h1.2"/><path d="M16.5 9.5v3"/><path d="M5.5 18.5v2M18.5 18.5v2"/></svg></span> Genel Hazine</h2><div class="row"><button class="btn" onclick="kasaEkle('giris')">+ Para Girişi</button><button class="btn ghost" onclick="go('giderler')">🧾 Giderler</button><button class="btn ghost" onclick="go('bankalar')">🏦 Banka Hesaplarım</button><button class="btn ghost" onclick="virmanEkle()">🔁 Virman</button><button class="btn ghost" onclick="hazineForm()">📄 Hazine Raporu (PDF/Excel)</button><button class="btn ghost" onclick="aySonuForm()">📦 Ay Sonu Paketi</button></div></div>
  <div class="card stat " style="margin-bottom:12px"><small>${net<0?'VERECEK (toplam varlıklar borcu karşılamıyor)':'GENEL HAZİNE (tüm varlıklar − borçlar)'}</small><b class="${net<0?'red':'green'}" style="font-size:30px">${net<0?'Verecek: '+fmt(Math.abs(net)):'Genel Hazine: '+fmt(net)}</b></div>
  <div class="grid g2" style="margin-bottom:12px">
   <div class="card stat"><small>💵 Kasadaki Nakit</small><b class="${clr(h.kasa.bakiye)}">${fmt(h.kasa.bakiye)}</b></div>
