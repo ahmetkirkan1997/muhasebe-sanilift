@@ -312,7 +312,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.13.1',SURUM_TARIH='26.11.2026';
+const SURUM='1.14.0',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1026,7 +1026,7 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
  const bek=cekGoster?db.cekler.filter(x=>x.cariId===c.id&&x.durum==='bekliyor').sort((a,b)=>String(a.vade||'9').localeCompare(String(b.vade||'9'))):[];
  if(bek.length){
   if(y+22>PH-25){sayfaBasla(false)}
-  y+=4;P.yaz(L,y,'Bekleyen Çek / Senetler',{f:'B',boyut:10});P.yaz(L,y+4.4,'Bakiyeye dahildir; vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır.',{boyut:7.5,renk:MUT});y+=7;
+  y+=4;P.yaz(L,y,'Bekleyen Çek / Senetler',{f:'B',boyut:10});P.yaz(L,y+4.4,'Vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır. Yukarıdaki ekstre bakiyesine dahil değildir.',{boyut:7.5,renk:MUT});y+=7;
   P.kutu(L,y,Rr-L,6.5,DARK);const ty=y+4.5,o={f:'B',boyut:8,renk:YEL};
   P.yaz(13.5,ty,'Tür',o);P.yaz(33,ty,'No',o);P.yaz(108,ty,'Yön',o);P.yaz(150,ty,'Alındı / Verildi',o);P.yaz(200,ty,'Vade',o);P.yaz(Rr-1.5,ty,'Tutar (₺)',Object.assign({hiza:'sag'},o));y+=6.5;
   bek.forEach((x,i)=>{
@@ -1036,8 +1036,12 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
    P.yaz(108,t2,x.yon==='alacak'?'Alınan':'Verilen',{boyut:8.5});P.yaz(150,t2,fd(x.tarih),{boyut:8.5});P.yaz(200,t2,x.vade?fd(x.vade):'-',{boyut:8.5});
    P.yaz(Rr-1.5,t2,pn(x.tutar),{f:'B',boyut:8.5,hiza:'sag'});y+=6.5;P.cizgi(L,y,Rr,y,[232,232,232],0.15);
   });
+  {const bA=yuvarla(bek.filter(x=>x.yon==='alacak').reduce((a,x)=>a+x.tutar,0)),bV=yuvarla(bek.filter(x=>x.yon==='verecek').reduce((a,x)=>a+x.tutar,0)),dahil=yuvarla(E.bakiye+bV-bA);
+   if(y+14>PH-25){sayfaBasla(false)}
+   y+=1.5;P.yaz(L,y+4,'Bekleyen toplamı:  Alınan ₺'+pn(bA)+'   ·   Verilen ₺'+pn(bV),{f:'B',boyut:8.5});
+   P.yaz(Rr-1.5,y+4,'Bekleyenler dahil bakiye: ₺'+bakS(dahil),{f:'B',boyut:8.5,hiza:'sag'});y+=8}
  }
- ozet.push({c,E});
+ ozet.push({c,E,bk:bekleyenCek(c.id)});
  /* alt bilgi */
  const n=P.adet()-p0;
  for(let i=0;i<n;i++){P.sayfa(p0+i);P.cizgi(L,PH-13,Rr,PH-13,[220,220,220],0.2);
@@ -1048,16 +1052,19 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
  if(toplu&&ozetSayfa!==false){
   const sonSayfa=P.adet();
   const sy=[];let yy=0;
+  const BK=!!cekGoster,xK=BK?102:150,xB=BK?140:215,xA=BK?170:250,xN=BK?200:Rr,xBk=205;
   const sb=ilk=>{P.yeni();sy.push(P.adet()-1);if(ilk){P.kutu(0,0,PW,3,OR);P.yaz(L,16,firma,{f:'B',boyut:13});P.yaz(Rr,16,'CARİ HESAP ÖZETİ',{f:'B',boyut:14,hiza:'sag'});P.yaz(Rr,21.5,'Düzenleme tarihi: '+bugun+'  ·  Dönem: '+donem,{boyut:8.5,renk:MUT,hiza:'sag'});P.yaz(L,21.5,cList.length+' cari',{boyut:8.5,renk:MUT});yy=28}else yy=14;
-   P.kutu(L,yy,Rr-L,7,DARK);const o={f:'B',boyut:8,renk:YEL},sg=Object.assign({hiza:'sag'},o);P.yaz(13,yy+4.8,'Cari',o);P.yaz(150,yy+4.8,'Kod',o);P.yaz(215,yy+4.8,'Toplam Borç (₺)',sg);P.yaz(250,yy+4.8,'Toplam Alacak (₺)',sg);P.yaz(Rr,yy+4.8,'Bakiye (₺)',sg);yy+=7};
-  sb(true);let tB=0,tA=0,tN=0;
+   P.kutu(L,yy,Rr-L,7,DARK);const o={f:'B',boyut:8,renk:YEL},sg=Object.assign({hiza:'sag'},o);P.yaz(13,yy+4.8,'Cari',o);P.yaz(xK,yy+4.8,'Kod',o);P.yaz(xB,yy+4.8,'Toplam Borç (₺)',sg);P.yaz(xA,yy+4.8,'Toplam Alacak (₺)',sg);P.yaz(xN,yy+4.8,'Bakiye (₺)',sg);if(BK){P.yaz(xBk,yy+4.8,'Bekleyen Çek/Senet (₺)',o);P.yaz(Rr,yy+4.8,'Bekleyen Dahil (₺)',sg)}yy+=7};
+  sb(true);let tB=0,tA=0,tN=0,tD=0;
   ozet.forEach((x,i)=>{if(yy+7>PH-18)sb(false);if(i%2)P.kutu(L,yy,Rr-L,6.5,[250,250,250]);const t2=yy+4.4;
-   P.yaz(13,t2,P.sar(cariEtiket(x.c),'R',8.5,130)[0]||'',{boyut:8.5});P.yaz(150,t2,x.c.hesap||'-',{boyut:8.5});
-   P.yaz(215,t2,pn(x.E.tb),{boyut:8.5,hiza:'sag'});P.yaz(250,t2,pn(x.E.ta),{boyut:8.5,hiza:'sag'});
-   P.yaz(Rr,t2,bakS(x.E.bakiye),{f:'B',boyut:8.5,hiza:'sag'});yy+=6.5;P.cizgi(L,yy,Rr,yy,[232,232,232],0.15);
+   P.yaz(13,t2,P.sar(cariEtiket(x.c),'R',8.5,BK?86:130)[0]||'',{boyut:8.5});P.yaz(xK,t2,x.c.hesap||'-',{boyut:8.5});
+   P.yaz(xB,t2,pn(x.E.tb),{boyut:8.5,hiza:'sag'});P.yaz(xA,t2,pn(x.E.ta),{boyut:8.5,hiza:'sag'});
+   P.yaz(xN,t2,bakS(x.E.bakiye),{f:'B',boyut:8.5,hiza:'sag'});
+   if(BK){const bA=x.bk.alacak,bV=x.bk.verecek,d=yuvarla(x.E.bakiye+bV-bA);P.yaz(xBk,t2,x.bk.adet?'Alınan '+pn(bA)+' · Verilen '+pn(bV):'-',{boyut:8});P.yaz(Rr,t2,bakS(d),{f:'B',boyut:8.5,hiza:'sag'});tD+=d}
+   yy+=6.5;P.cizgi(L,yy,Rr,yy,[232,232,232],0.15);
    tB+=x.E.tb;tA+=x.E.ta;tN+=x.E.bakiye});
   if(yy+14>PH-18)sb(false);
-  yy+=2;P.kutu(L,yy,Rr-L,8,[255,243,222]);P.yaz(14,yy+5.6,'GENEL TOPLAM',{f:'B',boyut:9.5});P.yaz(215,yy+5.6,pn(tB),{f:'B',boyut:9,hiza:'sag'});P.yaz(250,yy+5.6,pn(tA),{f:'B',boyut:9,hiza:'sag'});P.yaz(Rr,yy+5.6,bakS(tN),{f:'B',boyut:9.5,hiza:'sag'});
+  yy+=2;P.kutu(L,yy,Rr-L,8,[255,243,222]);P.yaz(14,yy+5.6,'GENEL TOPLAM',{f:'B',boyut:9.5});P.yaz(xB,yy+5.6,pn(tB),{f:'B',boyut:9,hiza:'sag'});P.yaz(xA,yy+5.6,pn(tA),{f:'B',boyut:9,hiza:'sag'});P.yaz(xN,yy+5.6,bakS(tN),{f:'B',boyut:9.5,hiza:'sag'});if(BK)P.yaz(Rr,yy+5.6,bakS(yuvarla(tD)),{f:'B',boyut:9.5,hiza:'sag'});
   yy+=12;P.yaz(L,yy,'(B) Borç bakiyesi: tutar firmamıza ödenecektir.   (A) Alacak bakiyesi: tutar firmamız tarafından ödenecektir.   Ayrıntılı ekstreler sonraki sayfalardadır.',{boyut:7.5,renk:MUT});
   sy.forEach((pi,i)=>{P.sayfa(pi);P.cizgi(L,PH-13,Rr,PH-13,[220,220,220],0.2);P.yaz(L,PH-8,firma+'  ·  Cari Hesap Özeti',{boyut:7.5,renk:MUT});P.yaz(Rr,PH-8,'Özet sayfa '+(i+1)+' / '+sy.length,{boyut:7.5,renk:MUT,hiza:'sag'})});
   P.sirala&&P.sirala(sy,sonSayfa);
@@ -1116,6 +1123,7 @@ function topluEkstreForm(){
   +turler.map(t=>(n=>'<label style="display:flex;gap:8px;align-items:center;margin:0;'+(n?'':'opacity:.45')+'"><input type="checkbox" class="t_tur" value="'+esc(t[0])+'"'+(n?' checked':'')+' style="width:auto"> '+esc(t[1])+' <small style="color:var(--mut)">('+n+' cari)</small></label>')(db.cariler.filter(c=>t[0]==="yok"?!c.hesap:c.hesap===t[0]).length)).join('')+'</div>'
   +'<label for="t_yil">Cari yılı</label><select id="t_yil"><option value="hepsi">Tüm yıllar</option>'+yillar.map(y=>'<option value="'+y+'"'+(String(cariYilSec)===String(y)?' selected':'')+'>'+y+'</option>').join('')+'</select>'
   +'<label for="t_sifir">Bakiyesi sıfır olan cariler</label><select id="t_sifir"><option value="dahil">Dahil et</option><option value="haric">Hariç tut</option></select>'
+  +'<label for="t_bek">Bekleyen çek/senetler</label><select id="t_bek"><option value="1">Göster (her carinin altında + özet sayfasında; ekstre bakiyesine dahil değildir)</option><option value="0">Gösterme</option></select>'
   +'<label for="t_oz">Özet sayfası</label><select id="t_oz"><option value="1">Başa özet sayfası ekle</option><option value="0">Özet sayfası olmasın</option></select>'
   +'<label for="t_bas">Başlangıç tarihi (isteğe bağlı)</label><input id="t_bas" type="date"><label for="t_bit">Bitiş tarihi (isteğe bağlı)</label><input id="t_bit" type="date">'
   +'<p id="t_say" style="color:var(--mut);font-size:12px;margin:8px 0"></p><button class="btn ghost sm" id="t_ata" style="margin-bottom:8px">🏷️ Carilere tür ata (toplu)</button>'
@@ -1135,7 +1143,7 @@ function topluEkstreForm(){
   if(bas&&bit&&bas>bit){toast('Başlangıç tarihi bitiş tarihinden sonra olamaz');return}
   const btn=$('#t_o');btn.disabled=true;btn.textContent='Hazırlanıyor…';
   try{
-   const blob=await ekstrePdf(L.map(c=>c.id),bas,bit,false,$('#t_oz').value==='1');
+   const blob=await ekstrePdf(L.map(c=>c.id),bas,bit,$('#t_bek').value==='1',$('#t_oz').value==='1');
    const ad='tum-cari-ekstreleri-'+today()+'.pdf';
    const r=await dosyaKaydet(blob,ad);closeM();
    toast(r==='ok'?'PDF kaydedildi: '+ad+' ('+L.length+' cari)':r==='iptal'?'Kaydetme iptal edildi':'⚠️ PDF kaydedilemedi. Sayfayı Chrome tarayıcısında açmayı deneyin.',6000);
@@ -3096,4 +3104,3 @@ function cikisSor(){
 }
 baslat();
 </script>
-</body></html>
