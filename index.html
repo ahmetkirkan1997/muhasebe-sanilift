@@ -312,7 +312,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.14.0',SURUM_TARIH='26.11.2026';
+const SURUM='1.14.1',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1522,18 +1522,18 @@ function hazineXlsx(bolumler,bas,bit){
    else if(c.ciro){dur='Ciro edildi';islem=XD(c.ciro.tarih);T[c.yon].ciro+=c.tutar}
    else if(c.durum==='kapandi'){dur=al?'Tahsil edildi':'Ödendi';islem=XD(c.tahsilTarih);T[c.yon].kapandi+=c.tutar}
    else{dur=c.vade&&c.vade<b?'Bekliyor (vadesi geçti)':'Bekliyor';T[c.yon].bekliyor+=c.tutar}
-   return [XD(c.tarih),al?'Alındı':'Verildi',c.no,c.banka||'',k?cariEtiket(k):'',XD(c.vade),dur,islem,c.ciro?(cb?cariEtiket(cb):''):'',c.ciro&&c.ciro.not||'',c.not||'',XM(c.tutar)];
+   return [XD(c.tarih),al?'Alındı':'Verildi',c.no,c.banka||'',k?cariEtiket(k):'',XD(c.vade),dur,islem,(c.durum==='kapandi'&&!c.ciro?cekEtki(c,al):''),c.ciro?(cb?cariEtiket(cb):''):'',c.ciro&&c.ciro.not||'',c.not||'',XM(c.tutar)];
   };
   const normal=C.filter(c=>!c.ciro),ciroL=C.filter(c=>c.ciro),sat=normal.map(satir);
-  if(ciroL.length){sat.push({baslik:'CİRO EDİLEN '+(tur==='cek'?'ÇEKLER':'SENETLER')+' (müşteriden alınıp başka firmaya verilenler; kasaya/bankaya girmez)'});ciroL.forEach(c=>sat.push(satir(c)));sat.push([XT('Ciro edilen toplam'),'','','','','','','','','','',XMK(ciroL.reduce((a,c)=>a+c.tutar,0))])}
+  if(ciroL.length){sat.push({baslik:'CİRO EDİLEN '+(tur==='cek'?'ÇEKLER':'SENETLER')+' (müşteriden alınıp başka firmaya verilenler; kasaya/bankaya girmez)'});ciroL.forEach(c=>sat.push(satir(c)));sat.push([XT('Ciro edilen toplam'),'','','','','','','','','','','',XMK(ciroL.reduce((a,c)=>a+c.tutar,0))])}
   sat.push({baslik:'ÖZET'});
   ['alacak','verecek'].forEach(y=>{const t=T[y],a=y==='alacak'?'Alınan':'Verilen';
-   sat.push([XB(a+' — bekleyen'),'','','','','','','','','','',XM(t.bekliyor)]);
-   sat.push([XB(a+' — '+(y==='alacak'?'tahsil edilen':'ödenen')),'','','','','','','','','','',XM(t.kapandi)]);
-   if(y==='alacak')sat.push([XB(a+' — ciro edilen'),'','','','','','','','','','',XM(t.ciro)]);
-   sat.push([XB(a+' — ödenmedi'),'','','','','','','','','','',XM(t.odenmedi)]);
+   sat.push([XB(a+' — bekleyen'),'','','','','','','','','','','',XM(t.bekliyor)]);
+   sat.push([XB(a+' — '+(y==='alacak'?'tahsil edilen':'ödenen')),'','','','','','','','','','','',XM(t.kapandi)]);
+   if(y==='alacak')sat.push([XB(a+' — ciro edilen'),'','','','','','','','','','','',XM(t.ciro)]);
+   sat.push([XB(a+' — ödenmedi'),'','','','','','','','','','','',XM(t.odenmedi)]);
   });
-  return{ad,kol:[{b:'Tarih',w:12},{b:'Yön',w:10},{b:(tur==='cek'?'Çek':'Senet')+' No',w:14},{b:'Banka',w:16},{b:'Cari',w:26},{b:'Vade',w:12},{b:'Durum',w:18},{b:'İşlem tarihi',w:13},{b:'Ciro edilen firma',w:26},{b:'Ciro notu',w:20},{b:'Not',w:22},{b:'Tutar (₺)',w:14}],satir:sat};
+  return{ad,kol:[{b:'Tarih',w:12},{b:'Yön',w:10},{b:(tur==='cek'?'Çek':'Senet')+' No',w:14},{b:'Banka',w:16},{b:'Cari',w:26},{b:'Vade',w:12},{b:'Durum',w:18},{b:'İşlem tarihi',w:13},{b:(tur==='cek'?'Çek':'Senet')+' nereye tahsil / ödendi',w:26},{b:'Ciro edilen firma',w:26},{b:'Ciro notu',w:20},{b:'Not',w:22},{b:'Tutar (₺)',w:14}],satir:sat};
  }
  function giderS(tur){
   const G=db.kasa.filter(k=>k.yon==='cikis'&&!k.virman&&giderTuru(k)===tur&&donemde({t:k.tarih})).sort((a,c)=>String(a.tarih).localeCompare(String(c.tarih)));
@@ -1710,7 +1710,7 @@ function tumVeriXlsx(){
    const say=dur==='Ödenmedi'?0:k.tutar;V[sn]+=say;run=r2(run+sg(sn)*say);
    if(dur==='Bekliyor'){if(al)ck.a+=k.tutar;else ck.v+=k.tutar;if(k.vade&&k.vade<today())ck.g++}
    const ist=k.durum==='odenmedi'?k.odenmediTarih:k.ciro?k.ciro.tarih:k.tahsilTarih;
-   const det=[al?'Alınan':'Verilen',k.banka&&('Banka: '+k.banka),k.vade&&('Vade: '+fd(k.vade)),ist&&(dur+': '+fd(ist)),k.ciro&&('Ciro edilen: '+cAd(k.ciro.cariId)),k.ciro&&k.ciro.not,k.not].filter(Boolean).join(' · ');
+   const det=[al?'Alınan':'Verilen',k.banka&&('Banka: '+k.banka),k.vade&&('Vade: '+fd(k.vade)),ist&&(dur+': '+fd(ist)),k.durum==='kapandi'&&!k.ciro&&cekEtki(k,al),k.ciro&&('Ciro edilen: '+cAd(k.ciro.cariId)),k.ciro&&k.ciro.not,k.not].filter(Boolean).join(' · ');
    return [XD(k.tarih),k.tur==='cek'?'Çek':'Senet','No: '+k.no,det,'','','','','',XM(k.tutar),sn,F('IF(M'+r+'="Ödenmedi",0,J'+r+')',2,say),dur,XD(k.vade),String(k.tarih||'').slice(0,7),F('(IF(OR(K'+r+'="Satış",K'+r+'="Ödeme"),1,-1))*L'+r+(i?'+P'+(r-1):''),2,run)];
   });
   const sum=(k)=>'SUMIFS('+rg('L')+','+rg('K')+',"'+k+'")';
@@ -2191,8 +2191,8 @@ function aramaIndeks(){
    git(){vurguId=h.id;go('cari/'+h.cariId)}})});
  db.cekler.forEach(c=>{const ca=cAd(c.cariId),al=c.yon==='alacak',cb=c.ciro?cAd(c.ciro.cariId):'';
   const dur=c.durum==='odenmedi'?'Ödenmedi':c.ciro?'Ciro edildi → '+cb:c.durum==='kapandi'?(al?'Tahsil edildi':'Ödendi'):'Bekliyor';
-  I.push({g:'cek',baslik:(c.tur==='cek'?'Çek':'Senet')+' No: '+c.no+' · '+dur,alt:[ca,al?'Alınan':'Verilen',c.banka,c.vade&&('Vade: '+fd(c.vade)),c.not].filter(Boolean).join(' · '),tutar:c.tutar,renk:al?'green':'red',tarih:c.tarih,
-   metin:[c.tur,c.tur==='cek'?'cek':'senet',c.no,c.banka,c.not,ca,al?'alacak alinan musteriden':'verecek verilen',dur,c.durum==='kapandi'?'tahsil odendi':'',cb,aTarih(c.tarih),aTarih(c.vade),aTarih(c.tahsilTarih),c.ciro?aTarih(c.ciro.tarih)+' '+(c.ciro.not||''):'',aTutar(c.tutar)].join(' '),
+  I.push({g:'cek',baslik:(c.tur==='cek'?'Çek':'Senet')+' No: '+c.no+' · '+dur,alt:[ca,al?'Alınan':'Verilen',c.banka,c.vade&&('Vade: '+fd(c.vade)),c.durum==='kapandi'&&!c.ciro&&cekEtki(c,al),c.not].filter(Boolean).join(' · '),tutar:c.tutar,renk:al?'green':'red',tarih:c.tarih,
+   metin:[c.tur,c.tur==='cek'?'cek':'senet',c.no,c.banka,c.not,ca,al?'alacak alinan musteriden':'verecek verilen',dur,c.durum==='kapandi'?'tahsil odendi '+cekEtki(c,al):'',cb,aTarih(c.tarih),aTarih(c.vade),aTarih(c.tahsilTarih),c.ciro?aTarih(c.ciro.tarih)+' '+(c.ciro.not||''):'',aTutar(c.tutar)].join(' '),
    git(){vurguId=c.id;cekFiltre='hepsi';go('cek')}})});
  db.kasa.forEach(k=>{if(k.virman&&k.yon!=='giris')return;const gi=k.yon==='giris',ad=k.virman?'Virman':gi?'Para Girişi':giderAd(k);
   const alt=[k.kisi,k.vergiTur,k.aciklama,fd(k.tarih),HESAP_AD[hesapOf(k)],ODEME_AD[k.odeme],k.kart].filter(Boolean).join(' · ');
@@ -2404,7 +2404,8 @@ function cekDurumHucre(c){
  const odm=`<button class="btn dng sm" onclick="odenmediYap('${c.id}')">✗ Ödenmedi</button>`;
  if(c.durum==='odenmedi')return `<span class="tag t-alis">✗ Ödenmedi</span>${c.odenmediTarih?'<br><small style="color:var(--mut)">'+fd(c.odenmediTarih)+'</small>':''}<br><button class="btn ghost sm" style="margin-top:4px" onclick="odenmediGeriAl('${c.id}')">Geri al</button>`;
  if(c.ciro)return `<span class="tag t-devira">🔁 Ciro edildi</span><br><small style="color:var(--mut)">${esc(cariAd(c.ciro.cariId))} · ${fd(c.ciro.tarih)}</small><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button class="btn ghost sm" onclick="ciroGeriAl('${c.id}')">Ciroyu geri al</button>${odm}</div>`;
- return `<div style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;align-items:center;white-space:nowrap"><button class="btn sm ${c.durum==='kapandi'?'ghost':''}" onclick="cekDurum('${c.id}')">${c.durum==='kapandi'?'✓ '+(c.yon==='alacak'?'Tahsil edildi':'Ödendi')+(c.tahsilTarih?' · '+fd(c.tahsilTarih):''):(c.yon==='alacak'?'Tahsil et':'Öde')}</button>${c.durum==='bekliyor'?odm:''}${c.yon==='alacak'&&c.durum==='bekliyor'?`<button class="btn ghost sm" onclick="ciroEt('${c.id}')">🔁 Ciro et</button>`:''}</div>`;
+ const _e=c.durum==='kapandi'?'<small style="color:var(--mut);display:block;margin-top:3px;white-space:normal">'+esc(cekEtki(c,c.yon==='alacak'))+'</small>':'';
+ return `<div style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;align-items:center;white-space:nowrap"><button class="btn sm ${c.durum==='kapandi'?'ghost':''}" onclick="cekDurum('${c.id}')">${c.durum==='kapandi'?'✓ '+(c.yon==='alacak'?'Tahsil edildi':'Ödendi')+(c.tahsilTarih?' · '+fd(c.tahsilTarih):''):(c.yon==='alacak'?'Tahsil et':'Öde')}</button>${c.durum==='bekliyor'?odm:''}${c.yon==='alacak'&&c.durum==='bekliyor'?`<button class="btn ghost sm" onclick="ciroEt('${c.id}')">🔁 Ciro et</button>`:''}</div>`+_e;
 }
 function odenmediYap(id){
  const c=db.cekler.find(x=>x.id===id);if(!c||c.durum==='odenmedi')return;
