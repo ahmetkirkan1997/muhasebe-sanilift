@@ -312,7 +312,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.14.2',SURUM_TARIH='26.11.2026';
+const SURUM='1.15.0',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -909,7 +909,7 @@ const pnf=new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFraction
 function pn(v){return pnf.format(Math.round((v||0)*100)/100)}
 function yuvarla(v){return Math.round(v*100)/100}
 function borcSutunu(h){if(h.tip==='satis'||h.tip==='odeme')return true;if(h.tip==='alis'||h.tip==='tahsilat')return false;if(h.tip==='devira')return h.yon!=='verecek';return h.yon==='verecek'}
-/* vadesi gelmemiş / henüz kapanmamış çek-senet (cari bakiyesine dahildir, PDF/Excel ekstrede gösterilmez) */
+/* vadesi gelmemiş / henüz kapanmamış çek-senet (cari bakiyesine dahildir, ekstrede normal satır olarak yer alır) */
 function bekleyenCek(id){const o={alacak:0,verecek:0,adet:0};db.cekler.filter(c=>c.cariId===id&&c.durum==='bekliyor').forEach(c=>{if(c.yon==='alacak')o.alacak+=c.tutar;else o.verecek+=c.tutar;o.adet++});o.alacak=yuvarla(o.alacak);o.verecek=yuvarla(o.verecek);return o}
 const bekleyenSatir=(id,css)=>{const k=bekleyenCek(id);return k.adet?`<div style="${css||'margin-top:4px;font-size:12px'}"><span style="color:var(--y)">🕓 Bekleyen çek/senet (${k.adet})</span>${k.alacak?` · <span class="green">Alınacak: ${fmt(k.alacak)}</span>`:''}${k.verecek?` · <span class="red">Verilecek: ${fmt(k.verecek)}</span>`:''} <span style="color:var(--mut)">· bakiyeye zaten yansıdı, tahsilde kasa/bankaya girer</span></div>`:''};
 function ekstreSatirlari(id){
@@ -919,7 +919,7 @@ function ekstreSatirlari(id){
   out.push({t:h.tarih,ad:String(h.tip).startsWith('devir')?(h.aciklama||tn[h.tip]):tn[h.tip]+(odemeEtiket(h)?' ('+odemeEtiket(h)+')':'')+(h.urun?': '+h.urun:(h.aciklama?': '+h.aciklama:'')),alt:'',adet:p?h.adet:null,birim:p?hsap(h).birim:null,ara:p?hsap(h).ara:null,kv:p?hsap(h).kv:null,oran:p?h.kdv:null,fatura:h.fatura||'',
    borc:borcSutunu(h)?t:0,alacak:borcSutunu(h)?0:t});
  });
- db.cekler.filter(c=>c.cariId===id&&c.durum!=='odenmedi'&&c.durum!=='bekliyor').forEach(c=>{
+ db.cekler.filter(c=>c.cariId===id&&c.durum!=='odenmedi').forEach(c=>{
   out.push({t:c.tarih,ad:(c.tur==='cek'?'Çek':'Senet')+(c.yon==='alacak'?' alındı':' verildi')+' · No: '+c.no,alt:c.vade?'Vade: '+fd(c.vade):'',fatura:'',
    borc:c.yon==='verecek'?c.tutar:0,alacak:c.yon==='alacak'?c.tutar:0});
  });
@@ -1023,7 +1023,7 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
  not.forEach(l=>{P.yaz(L,yy,l,{boyut:7.5,renk:MUT});yy+=3.6});
  y=yy+3;
  /* bekleyen çek/senet */
- const bek=cekGoster?db.cekler.filter(x=>x.cariId===c.id&&x.durum==='bekliyor').sort((a,b)=>String(a.vade||'9').localeCompare(String(b.vade||'9'))):[];
+ const bek=[];
  if(bek.length){
   if(y+22>PH-25){sayfaBasla(false)}
   y+=4;P.yaz(L,y,'Bekleyen Çek / Senetler',{f:'B',boyut:10});P.yaz(L,y+4.4,'Vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır. Yukarıdaki ekstre bakiyesine dahil değildir.',{boyut:7.5,renk:MUT});y+=7;
@@ -1052,7 +1052,7 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
  if(toplu&&ozetSayfa!==false){
   const sonSayfa=P.adet();
   const sy=[];let yy=0;
-  const BK=!!cekGoster,xK=BK?102:150,xB=BK?140:215,xA=BK?170:250,xN=BK?200:Rr,xBk=205;
+  const BK=false,xK=BK?102:150,xB=BK?140:215,xA=BK?170:250,xN=BK?200:Rr,xBk=205;
   const sb=ilk=>{P.yeni();sy.push(P.adet()-1);if(ilk){P.kutu(0,0,PW,3,OR);P.yaz(L,16,firma,{f:'B',boyut:13});P.yaz(Rr,16,'CARİ HESAP ÖZETİ',{f:'B',boyut:14,hiza:'sag'});P.yaz(Rr,21.5,'Düzenleme tarihi: '+bugun+'  ·  Dönem: '+donem,{boyut:8.5,renk:MUT,hiza:'sag'});P.yaz(L,21.5,cList.length+' cari',{boyut:8.5,renk:MUT});yy=28}else yy=14;
    P.kutu(L,yy,Rr-L,7,DARK);const o={f:'B',boyut:8,renk:YEL},sg=Object.assign({hiza:'sag'},o);P.yaz(13,yy+4.8,'Cari',o);P.yaz(xK,yy+4.8,'Kod',o);P.yaz(xB,yy+4.8,'Toplam Borç (₺)',sg);P.yaz(xA,yy+4.8,'Toplam Alacak (₺)',sg);P.yaz(xN,yy+4.8,'Bakiye (₺)',sg);if(BK){P.yaz(xBk,yy+4.8,'Bekleyen Çek/Senet (₺)',o);P.yaz(Rr,yy+4.8,'Bekleyen Dahil (₺)',sg)}yy+=7};
   sb(true);let tB=0,tA=0,tN=0,tD=0;
@@ -1123,7 +1123,6 @@ function topluEkstreForm(){
   +turler.map(t=>(n=>'<label style="display:flex;gap:8px;align-items:center;margin:0;'+(n?'':'opacity:.45')+'"><input type="checkbox" class="t_tur" value="'+esc(t[0])+'"'+(n?' checked':'')+' style="width:auto"> '+esc(t[1])+' <small style="color:var(--mut)">('+n+' cari)</small></label>')(db.cariler.filter(c=>t[0]==="yok"?!c.hesap:c.hesap===t[0]).length)).join('')+'</div>'
   +'<label for="t_yil">Cari yılı</label><select id="t_yil"><option value="hepsi">Tüm yıllar</option>'+yillar.map(y=>'<option value="'+y+'"'+(String(cariYilSec)===String(y)?' selected':'')+'>'+y+'</option>').join('')+'</select>'
   +'<label for="t_sifir">Bakiyesi sıfır olan cariler</label><select id="t_sifir"><option value="dahil">Dahil et</option><option value="haric">Hariç tut</option></select>'
-  +'<label for="t_bek">Bekleyen çek/senetler</label><select id="t_bek"><option value="1">Göster (her carinin altında + özet sayfasında; ekstre bakiyesine dahil değildir)</option><option value="0">Gösterme</option></select>'
   +'<label for="t_oz">Özet sayfası</label><select id="t_oz"><option value="1">Başa özet sayfası ekle</option><option value="0">Özet sayfası olmasın</option></select>'
   +'<label for="t_bas">Başlangıç tarihi (isteğe bağlı)</label><input id="t_bas" type="date"><label for="t_bit">Bitiş tarihi (isteğe bağlı)</label><input id="t_bit" type="date">'
   +'<p id="t_say" style="color:var(--mut);font-size:12px;margin:8px 0"></p><button class="btn ghost sm" id="t_ata" style="margin-bottom:8px">🏷️ Carilere tür ata (toplu)</button>'
@@ -1143,7 +1142,7 @@ function topluEkstreForm(){
   if(bas&&bit&&bas>bit){toast('Başlangıç tarihi bitiş tarihinden sonra olamaz');return}
   const btn=$('#t_o');btn.disabled=true;btn.textContent='Hazırlanıyor…';
   try{
-   const blob=await ekstrePdf(L.map(c=>c.id),bas,bit,$('#t_bek').value==='1',$('#t_oz').value==='1');
+   const blob=await ekstrePdf(L.map(c=>c.id),bas,bit,false,$('#t_oz').value==='1');
    const ad='tum-cari-ekstreleri-'+today()+'.pdf';
    const r=await dosyaKaydet(blob,ad);closeM();
    toast(r==='ok'?'PDF kaydedildi: '+ad+' ('+L.length+' cari)':r==='iptal'?'Kaydetme iptal edildi':'⚠️ PDF kaydedilemedi. Sayfayı Chrome tarayıcısında açmayı deneyin.',6000);
@@ -1604,14 +1603,6 @@ function ekstreXlsx(id,bas,bit,cekGoster){
   ['',XT('SONUÇ'),F('IF(G'+tr+'>0.004,"'+fq+', '+cn+' firmasından alacaklıdır (tutar: ₺"&FIXED(G'+tr+',2)&")",IF(G'+tr+'<-0.004,"'+cn+' firması, '+fq+' firmasından alacaklıdır (tutar: ₺"&FIXED(-G'+tr+',2)&")","Taraflar arasında borç/alacak bulunmamaktadır (hesap kapalı)"))',0,durum)],
   []];
  const sayfalar=[{ad:'Cari Ekstre',ust,freeze:false,kol:[{b:'Tarih',w:12},{b:'İşlem',w:46},{b:'Detay',w:34},{b:'Fatura',w:12},{b:'Borç (₺)',w:18},{b:'Alacak (₺)',w:18},{b:'Bakiye (₺)',w:18}],satir:sat}];
- /* bekleyen çek/senet: yalnızca Excel'de ayrı sayfada gösterilir (PDF ekstrede yoktur) */
- const bek=db.cekler.filter(x=>x.cariId===id&&x.durum==='bekliyor').sort((a,b)=>String(a.vade||'9').localeCompare(String(b.vade||'9')));
- if(bek.length){
-  const U2=4,B0=U2+2,bs=bek.map(x=>[x.tur==='cek'?'Çek':'Senet',x.no||'',x.yon==='alacak'?'Alacak (bizim alacağımız)':'Verecek (bizim borcumuz)',XD(x.tarih),x.vade?XD(x.vade):'',x.banka||'',x.yon==='alacak'?XM(x.tutar):'',x.yon==='verecek'?XM(x.tutar):'']);
-  const bson=B0+bs.length-1,brg=col=>'$'+col+'$'+B0+':$'+col+'$'+Math.max(bson,B0);
-  bs.push([XT('TOPLAM'),'','','','','',F('SUM('+brg('G')+')',5,yuvarla(bek.filter(x=>x.yon==='alacak').reduce((a,x)=>a+x.tutar,0))),F('SUM('+brg('H')+')',5,yuvarla(bek.filter(x=>x.yon==='verecek').reduce((a,x)=>a+x.tutar,0)))]);
-  sayfalar.push({ad:'Bekleyen Çek-Senet',ust:[{baslik:'BEKLEYEN ÇEK / SENETLER'},['',XB('Cari'),c.ad+(c.yil?' ('+c.yil+')':'')],['',XB('Not'),'Vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır. Cari Ekstre sayfasındaki bakiyeye katılmaz.'],[]],freeze:false,kol:[{b:'Tür',w:10},{b:'No',w:14},{b:'Yön',w:26},{b:'Alındığı / verildiği',w:18},{b:'Vade',w:12},{b:'Banka',w:18},{b:'Alınacak (₺)',w:16},{b:'Verilecek (₺)',w:16}],satir:bs});
- }
  return xlsxYaz(sayfalar);
 }
 /* ---------- Aylık KDV özeti ---------- */
