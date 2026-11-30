@@ -315,7 +315,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.15.2',SURUM_TARIH='26.11.2026';
+const SURUM='1.16.0',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -2266,6 +2266,7 @@ function pgCariler(){
  const tb=(k,l)=>`<button class="${cariYilSec===k?'on':''}" onclick="cariYilSec='${k}';render()">${l}</button>`;
  return `<div class="top"><h2>🏢 Cariler</h2><div class="row"><button class="btn ghost" onclick="topluEkstreForm()">📄 Tüm Cari Ekstreleri</button><button class="btn ghost" onclick="topluTurAta(true)">🏷️ Tür Ata</button><button class="btn" onclick="yeniCari()">+ Yeni Cari</button></div></div>
  <div class="tabs" style="margin-bottom:12px">${cariYillari().map(y=>tb(y,y)).join('')}${tb('hepsi','Tümü')}</div>
+ <div class="tabs" style="margin-bottom:12px">${[['','Tümünü Göster'],['120','Müşteri Cariler (120)'],['320','Tedarik Cariler (320)']].map(g=>{const n=db.cariler.filter(c=>(cariYilSec==='hepsi'||String(c.yil)===cariYilSec)&&(!g[0]||c.hesap===g[0])).length;return `<button class="${cariHesapSec===g[0]?'on':''}" onclick="cariHesapSec='${g[0]}';render()">${g[1]} · ${n}</button>`}).join('')}</div>
  <div class="row" style="margin-bottom:12px;flex-wrap:nowrap"><input id="cari_ara" placeholder="Cari ara (isim veya kod: 120, 320...)" value="${esc(arama)}" oninput="arama=this.value;aramaYap()" style="flex:2;min-width:0"><select onchange="cariHesapSec=this.value;aramaYap()" style="flex:1;min-width:0"><option value="">Tüm türler</option>${HESAPLAR.filter(h=>h[0]).map(h=>`<option value="${h[0]}"${cariHesapSec===h[0]?' selected':''}>${esc(h[1])}</option>`).join('')}<option value="yok"${cariHesapSec==='yok'?' selected':''}>Türü belirtilmemiş</option></select></div>
  <div class="row" style="margin-bottom:12px"><select onchange="cariSirala=this.value;aramaYap()" aria-label="Sıralama" style="flex:1;min-width:0">${CARI_SIRA.map(x=>`<option value="${x[0]}"${cariSirala===x[0]?' selected':''}>↕ ${esc(x[1])}</option>`).join('')}</select></div>
  <div class="grid" id="cl">${cariListe(cariFiltre())}</div>`;
