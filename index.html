@@ -11,7 +11,7 @@ nav a span{font-size:20px}
 nav a.on{color:var(--y)}
 nav .logo{display:none}
 nav{flex-wrap:wrap}nav a.ek{display:none}nav.acik a.ek{display:flex;order:-1;flex:0 0 33.333%}nav.acik{border-top:2px solid var(--o)}nav a.menubtn.on,nav.acik a.menubtn{color:var(--y)}
-main{max-width:1100px;margin:0 auto;padding:16px}
+main{max-width:1560px;margin:0 auto;padding:16px}
 @media(min-width:900px){
  nav{flex-wrap:nowrap}nav a.ek{display:flex}nav a.menubtn{display:none}
  body{padding-bottom:0;padding-left:210px}
@@ -320,7 +320,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.18.0',SURUM_TARIH='26.11.2026';
+const SURUM='1.18.1',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -644,7 +644,7 @@ function nakitForm(gun){
   const X=p=>6+(w-12)*dm(p.t)/span,Y=v=>h-6-(h-12)*(v-mn)/(mx-mn||1);
   let d='';pts.forEach((p,i)=>{d+=(i?'L':'M')+X(p).toFixed(1)+' '+Y(p.b).toFixed(1)+' '});
   grafik='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;max-width:520px;height:auto;margin:6px 0" role="img" aria-label="Tahmini bakiye grafiği"><line x1="6" x2="'+(w-6)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="#666" stroke-dasharray="3 3"/><path d="'+d+'" fill="none" stroke="#ffc400" stroke-width="2"/></svg>';}
- m.innerHTML='<div class="box" style="max-width:900px"><h3>📅 Nakit Akışı / Ödeme Takvimi</h3>'
+ m.innerHTML='<div class="box" style="max-width:1100px"><h3>📅 Nakit Akışı / Ödeme Takvimi</h3>'
   +'<p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Bugünkü kasa + banka bakiyesinden başlayarak bekleyen çek/senet, kart taksiti ve tekrarlayan giderlere göre tahmini bakiye. Yeni satış/alış veya gider girişleri dahil değildir.</p>'
   +'<div class="tabs" style="margin-bottom:10px">'+[30,60,90].map(g=>'<button class="'+(nakitGun===g?'on':'')+'" onclick="nakitForm('+g+')">'+g+' gün</button>').join('')+'</div>'
   +'<div class="grid g2" style="margin-bottom:8px"><div class="card stat"><small>Bugünkü kasa + banka</small><b class="'+clr(N.bas)+'">'+fmt(N.bas)+'</b></div><div class="card stat"><small>'+nakitGun+' gün sonra (tahmini)</small><b class="'+clr(N.son)+'">'+fmt(N.son)+'</b></div><div class="card stat"><small>Beklenen giriş</small><b class="green">'+fmt(N.giris)+'</b></div><div class="card stat"><small>Beklenen çıkış</small><b class="red">'+fmt(N.cikis)+'</b></div></div>'
@@ -1951,7 +1951,7 @@ function kdvKart(){
 function kdvForm(){
  const L=kdvAylik(),m=$('#modal');
  const tr=L.slice().reverse().map(x=>'<tr><td>'+kdvAyAd(x.ay)+'</td><td class="r">'+pn(x.smat)+'</td><td class="r">'+pn(x.skdv)+'</td><td class="r">'+pn(x.amat)+'</td><td class="r">'+pn(x.akdv)+'</td><td class="r '+(x.odenecek>0?'red':'green')+'">'+(x.odenecek>0?pn(x.odenecek):x.devreden>0?'devreden '+pn(x.devreden):'0,00')+'</td></tr>').join('');
- m.innerHTML='<div class="box" style="max-width:760px"><h3>🧮 Aylık KDV Özeti</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Alış ve satış hareketlerindeki KDV’den hesaplanır. Ay içinde indirilecek KDV, hesaplanan KDV’den fazlaysa fark sonraki aya devreder. Bu tablo bilgilendirme amaçlıdır; beyanname öncesi muhasebecinizle teyit edin.</p><div style="overflow:auto;max-height:50vh"><table class="kdvt"><thead><tr><th>Ay</th><th class="r">Satış matrah</th><th class="r">Hesaplanan KDV</th><th class="r">Alış matrah</th><th class="r">İndirilecek KDV</th><th class="r">Ödenecek / Devreden</th></tr></thead><tbody>'+tr+'</tbody></table></div><div class="row end"><button class="btn ghost" id="kd_v">Kapat</button><button class="btn" id="kd_x">📊 Excel Olarak Kaydet</button></div></div>';
+ m.innerHTML='<div class="box" style="max-width:920px"><h3>🧮 Aylık KDV Özeti</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Alış ve satış hareketlerindeki KDV’den hesaplanır. Ay içinde indirilecek KDV, hesaplanan KDV’den fazlaysa fark sonraki aya devreder. Bu tablo bilgilendirme amaçlıdır; beyanname öncesi muhasebecinizle teyit edin.</p><div style="overflow:auto;max-height:50vh"><table class="kdvt"><thead><tr><th>Ay</th><th class="r">Satış matrah</th><th class="r">Hesaplanan KDV</th><th class="r">Alış matrah</th><th class="r">İndirilecek KDV</th><th class="r">Ödenecek / Devreden</th></tr></thead><tbody>'+tr+'</tbody></table></div><div class="row end"><button class="btn ghost" id="kd_v">Kapat</button><button class="btn" id="kd_x">📊 Excel Olarak Kaydet</button></div></div>';
  m.classList.add('open');
  $('#kd_v').onclick=closeM;
  $('#kd_x').onclick=async()=>{
@@ -2308,7 +2308,7 @@ function karForm(){
  const L=karAylik(),m=$('#modal');
  const tr=L.slice().reverse().map(x=>'<tr><td>'+kdvAyAd(x.ay)+'</td><td class="r">'+pn(x.satis)+'</td><td class="r">'+pn(x.alis)+'</td><td class="r">'+pn(x.gider)+'</td><td class="r '+(x.sonuc<0?'red':'green')+'">'+pn(x.sonuc)+'</td></tr>').join('');
  const T=k=>yuvarla(L.reduce((a,x)=>a+x[k],0));
- m.innerHTML='<div class="box" style="max-width:760px"><h3>📈 Aylık Kâr / Zarar</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">'+esc(KAR_NOT)+'</p><div style="overflow:auto;max-height:55vh"><table><tr><th>Ay</th><th class="r">Satış (KDV hariç)</th><th class="r">Alış (KDV hariç)</th><th class="r">Gider</th><th class="r">Kâr / Zarar</th></tr>'+(tr||'<tr><td colspan="5">Kayıt yok</td></tr>')+'<tr class="tot"><td>TOPLAM</td><td class="r">'+pn(T('satis'))+'</td><td class="r">'+pn(T('alis'))+'</td><td class="r">'+pn(T('gider'))+'</td><td class="r">'+pn(T('sonuc'))+'</td></tr></table></div><div class="row end" style="margin-top:12px"><button class="btn ghost" id="kr_x">📊 Excel</button><button class="btn" id="kr_v">Kapat</button></div></div>';
+ m.innerHTML='<div class="box" style="max-width:920px"><h3>📈 Aylık Kâr / Zarar</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">'+esc(KAR_NOT)+'</p><div style="overflow:auto;max-height:55vh"><table><tr><th>Ay</th><th class="r">Satış (KDV hariç)</th><th class="r">Alış (KDV hariç)</th><th class="r">Gider</th><th class="r">Kâr / Zarar</th></tr>'+(tr||'<tr><td colspan="5">Kayıt yok</td></tr>')+'<tr class="tot"><td>TOPLAM</td><td class="r">'+pn(T('satis'))+'</td><td class="r">'+pn(T('alis'))+'</td><td class="r">'+pn(T('gider'))+'</td><td class="r">'+pn(T('sonuc'))+'</td></tr></table></div><div class="row end" style="margin-top:12px"><button class="btn ghost" id="kr_x">📊 Excel</button><button class="btn" id="kr_v">Kapat</button></div></div>';
  m.classList.add('open');$('#kr_v').onclick=closeM;
  $('#kr_x').onclick=async()=>{const ad='aylik-kar-zarar-'+today()+'.xlsx',r=await dosyaKaydet(xlsxYaz([karSheet()]),ad);toast(r==='ok'?'Excel kaydedildi: '+ad:r==='iptal'?'Kaydetme iptal edildi':'⚠️ Excel kaydedilemedi',5000)};
 }
@@ -2341,7 +2341,7 @@ function yasKart(){
 function yasForm(){
  const L=yasListe(),m=$('#modal');
  const tr=L.map(x=>'<tr><td>'+esc(cariEtiket(x.c))+'</td><td class="r green">'+pn(x.y.toplam)+'</td><td>'+fd(x.y.eski)+'</td><td class="r '+(x.y.gun>30?'red':'')+'">'+x.y.gun+'</td><td class="r">'+pn(x.y.B[0])+'</td><td class="r">'+pn(x.y.B[1])+'</td><td class="r">'+pn(x.y.B[2])+'</td><td class="r">'+pn(x.y.B[3])+'</td><td>'+(x.c.tel?'<button class="btn ghost sm" onclick="waHatirlat(\''+x.c.id+'\')">💬</button>':'')+'</td></tr>').join('');
- m.innerHTML='<div class="box" style="max-width:900px"><h3>⏳ Geciken Alacaklar (yaşlandırma)</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Yapılan tahsilatlar en eski satıştan başlayarak düşülür; kalan tutar eski borç sayılır. Süre, en eski ödenmemiş satışın tarihinden bugüne gündür. Liste en uzun bekleyenden başlar.</p><div style="overflow:auto;max-height:55vh"><table><tr><th>Cari</th><th class="r">Alacak</th><th>En eski borç</th><th class="r">Gün</th><th class="r">0-30 gün</th><th class="r">31-60</th><th class="r">61-90</th><th class="r">90+</th><th></th></tr>'+(tr||'<tr><td colspan="9">Açık alacak yok</td></tr>')+'</table></div><div class="row end" style="margin-top:12px"><button class="btn ghost" id="ys_x">📊 Excel</button><button class="btn" id="ys_v">Kapat</button></div></div>';
+ m.innerHTML='<div class="box" style="max-width:1100px"><h3>⏳ Geciken Alacaklar (yaşlandırma)</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Yapılan tahsilatlar en eski satıştan başlayarak düşülür; kalan tutar eski borç sayılır. Süre, en eski ödenmemiş satışın tarihinden bugüne gündür. Liste en uzun bekleyenden başlar.</p><div style="overflow:auto;max-height:55vh"><table><tr><th>Cari</th><th class="r">Alacak</th><th>En eski borç</th><th class="r">Gün</th><th class="r">0-30 gün</th><th class="r">31-60</th><th class="r">61-90</th><th class="r">90+</th><th></th></tr>'+(tr||'<tr><td colspan="9">Açık alacak yok</td></tr>')+'</table></div><div class="row end" style="margin-top:12px"><button class="btn ghost" id="ys_x">📊 Excel</button><button class="btn" id="ys_v">Kapat</button></div></div>';
  m.classList.add('open');$('#ys_v').onclick=closeM;
  $('#ys_x').onclick=async()=>{const ad='geciken-alacaklar-'+today()+'.xlsx',r=await dosyaKaydet(xlsxYaz([yasSheet()]),ad);toast(r==='ok'?'Excel kaydedildi: '+ad:r==='iptal'?'Kaydetme iptal edildi':'⚠️ Excel kaydedilemedi',5000)};
 }
