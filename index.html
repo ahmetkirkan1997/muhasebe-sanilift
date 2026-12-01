@@ -180,6 +180,7 @@ const hsap=h=>{const k=+h.kdv||0,a=+h.adet||0;
 const tot=h=>hsap(h).top;
 const cariAd=id=>(db.cariler.find(c=>c.id===id)||{ad:'—'}).ad;
 const buYil=()=>new Date().getFullYear();
+const cariTam=c=>(c.unvan&&c.unvan.trim())||c.ad;
 const cariEtiket=c=>c.ad+(c.yil?' ('+c.yil+')':'');
 function yilDoldur(){let d=false;db.cariler.forEach(c=>{if(!c.yil){const ys=db.hareketler.filter(h=>h.cariId===c.id).map(h=>String(h.tarih||'').slice(0,4)).concat(db.cekler.filter(x=>x.cariId===c.id).map(x=>String(x.tarih||'').slice(0,4))).filter(y=>/^\d{4}$/.test(y)).sort();c.yil=ys.length?+ys[0]:buYil();d=true}});return d}
 const clr=n=>n<0?'red':'green';
@@ -315,7 +316,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.16.0',SURUM_TARIH='26.11.2026';
+const SURUM='1.17.0',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -967,7 +968,7 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
   if(c.yil)P.yaz(Rr,30,'Cari yılı: '+c.yil,{boyut:8.5,renk:MUT,hiza:'sag'});
   y=Math.max(yy,28)+2;P.cizgi(L,y,Rr,y,[220,220,220],0.3);y+=5;
   const sat=bilgiDiz(P,[c.hesap&&('Hesap: '+hesapAd(c.hesap)),c.vdairesi&&('Vergi Dairesi: '+c.vdairesi),c.vergi&&('Vergi No / TC: '+c.vergi),c.tel&&('Tel: '+c.tel),c.eposta&&('E-posta: '+c.eposta),c.adres&&('Adres: '+c.adres)],Rr-L-10);
-  const adL=P.sar(c.ad,'B',12,Rr-L-10),h=11+adL.length*5.4+sat.length*4.4;
+  const adL=P.sar(cariTam(c),'B',12,Rr-L-10),h=11+adL.length*5.4+sat.length*4.4;
   P.kutu(L,y,Rr-L,h,[246,246,246]);P.kutu(L,y,1.2,h,OR);
   P.yaz(L+5,y+4.6,'SAYIN',{boyut:7,renk:MUT});
   adL.forEach((l,i)=>P.yaz(L+5,y+10+i*5.4,l,{f:'B',boyut:12}));
@@ -1596,11 +1597,11 @@ function ekstreXlsx(id,bas,bit,cekGoster){
  const son=H0+sat.length-1,rg=col=>'$'+col+'$'+H0+':$'+col+'$'+Math.max(son,H0);
  sat.push([XT('TOPLAM'),'','','',F('SUM('+rg('E')+')',5,e.tb),F('SUM('+rg('F')+')',5,e.ta),F('E'+(son+1)+'-F'+(son+1),5,e.bakiye)]);
  const tr=H0+sat.length-1,bk=e.bakiye;
- const cn=c.ad.replace(/"/g,'""'),fq=fnF.replace(/"/g,'""');
- const durum=bk>0.004?fnF+', '+c.ad+' firmasından alacaklıdır (tutar: '+'₺'+pn(bk)+')':bk<-0.004?c.ad+' firması, '+fnF+' firmasından alacaklıdır (tutar: '+'₺'+pn(-bk)+')':'Taraflar arasında borç/alacak bulunmamaktadır (hesap kapalı)';
+ const cn=cariTam(c).replace(/"/g,'""'),fq=fnF.replace(/"/g,'""');
+ const durum=bk>0.004?fnF+', '+cariTam(c)+' firmasından alacaklıdır (tutar: '+'₺'+pn(bk)+')':bk<-0.004?cariTam(c)+' firması, '+fnF+' firmasından alacaklıdır (tutar: '+'₺'+pn(-bk)+')':'Taraflar arasında borç/alacak bulunmamaktadır (hesap kapalı)';
  const ust=[{baslik:'CARİ HESAP EKSTRESİ'},
   ['',XB('Firma'),fn],
-  ['',XB('Cari'),c.ad+(c.yil?' ('+c.yil+')':'')],
+  ['',XB('Cari'),cariTam(c)+(c.yil?' ('+c.yil+')':'')],
   ['',XB('Dönem'),(bas||bit)?((bas?fd(bas):'başlangıç')+' – '+(bit?fd(bit):fd(today()))):'Tüm hareketler'],
   ['',XB('Düzenleme tarihi'),fd(today())],
   ['',XT('SONUÇ'),F('IF(G'+tr+'>0.004,"'+fq+', '+cn+' firmasından alacaklıdır (tutar: ₺"&FIXED(G'+tr+',2)&")",IF(G'+tr+'<-0.004,"'+cn+' firması, '+fq+' firmasından alacaklıdır (tutar: ₺"&FIXED(-G'+tr+',2)&")","Taraflar arasında borç/alacak bulunmamaktadır (hesap kapalı)"))',0,durum)],
@@ -1612,7 +1613,7 @@ function ekstreXlsx(id,bas,bit,cekGoster){
   const U2=4,B0=U2+2,bs=bek.map(x=>[x.tur==='cek'?'Çek':'Senet',x.no||'',x.yon==='alacak'?'Alacak (bizim alacağımız)':'Verecek (bizim borcumuz)',XD(x.tarih),x.vade?XD(x.vade):'',x.banka||'',x.yon==='alacak'?XM(x.tutar):'',x.yon==='verecek'?XM(x.tutar):'']);
   const bson=B0+bs.length-1,brg=col=>'$'+col+'$'+B0+':$'+col+'$'+Math.max(bson,B0);
   bs.push([XT('TOPLAM'),'','','','','',F('SUM('+brg('G')+')',5,yuvarla(bek.filter(x=>x.yon==='alacak').reduce((a,x)=>a+x.tutar,0))),F('SUM('+brg('H')+')',5,yuvarla(bek.filter(x=>x.yon==='verecek').reduce((a,x)=>a+x.tutar,0)))]);
-  sayfalar.push({ad:'Bekleyen Çek-Senet',ust:[{baslik:'BEKLEYEN ÇEK / SENETLER'},['',XB('Cari'),c.ad+(c.yil?' ('+c.yil+')':'')],['',XB('Not'),'Vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır. Bu kayıtlar Cari Ekstre sayfasındaki bakiyeye zaten dahildir; bilgi amaçlı listelenmiştir.'],[]],freeze:false,kol:[{b:'Tür',w:10},{b:'No',w:14},{b:'Yön',w:26},{b:'Alındığı / verildiği',w:18},{b:'Vade',w:12},{b:'Banka',w:18},{b:'Alınacak (₺)',w:16},{b:'Verilecek (₺)',w:16}],satir:bs});
+  sayfalar.push({ad:'Bekleyen Çek-Senet',ust:[{baslik:'BEKLEYEN ÇEK / SENETLER'},['',XB('Cari'),cariTam(c)+(c.yil?' ('+c.yil+')':'')],['',XB('Not'),'Vadesi gelmemiş veya henüz tahsil/ödeme yapılmamış kayıtlardır. Bu kayıtlar Cari Ekstre sayfasındaki bakiyeye zaten dahildir; bilgi amaçlı listelenmiştir.'],[]],freeze:false,kol:[{b:'Tür',w:10},{b:'No',w:14},{b:'Yön',w:26},{b:'Alındığı / verildiği',w:18},{b:'Vade',w:12},{b:'Banka',w:18},{b:'Alınacak (₺)',w:16},{b:'Verilecek (₺)',w:16}],satir:bs});
  }
  return xlsxYaz(sayfalar);
 }
@@ -2259,7 +2260,7 @@ function cariSiralaUygula(L){
  return A;
 }
 function cariFiltre(){return cariSiralaUygula(cariFiltreHam())}
-function cariFiltreHam(){const q=arama.toLowerCase().trim();return db.cariler.filter(c=>(cariYilSec==='hepsi'||String(c.yil)===cariYilSec)&&(!cariHesapSec||(cariHesapSec==='yok'?!c.hesap:c.hesap===cariHesapSec))&&(!q||(c.ad+' '+(c.hesap||'')+' '+hesapAd(c.hesap)).toLowerCase().includes(q)))}
+function cariFiltreHam(){const q=arama.toLowerCase().trim();return db.cariler.filter(c=>(cariYilSec==='hepsi'||String(c.yil)===cariYilSec)&&(!cariHesapSec||(cariHesapSec==='yok'?!c.hesap:c.hesap===cariHesapSec))&&(!q||(c.ad+' '+(c.unvan||'')+' '+(c.hesap||'')+' '+hesapAd(c.hesap)).toLowerCase().includes(q)))}
 function pgCariler(){
  if(yilDoldur())save();
  if(cariYilSec!=='hepsi'&&!cariYillari().includes(cariYilSec))cariYilSec=String(buYil());
@@ -2281,7 +2282,8 @@ function aramaYap(){$('#cl').innerHTML=cariListe(cariFiltre())}
 const HESAPLAR=[['','Belirtilmemiş'],['120','120 – Alıcılar (müşteri)'],['320','320 – Satıcılar (tedarikçi)'],['131','131 – Ortaklardan Alacaklar'],['331','331 – Ortaklara Borçlar'],['136','136 – Diğer Çeşitli Alacaklar'],['336','336 – Diğer Çeşitli Borçlar'],['335','335 – Personele Borçlar'],['360','360 – Ödenecek Vergi ve Fonlar'],['361','361 – Ödenecek SGK Primleri'],['159','159 – Verilen Sipariş Avansları'],['340','340 – Alınan Sipariş Avansları']];
 const hesapAd=k=>{const h=HESAPLAR.find(x=>x[0]===String(k||''));return h&&h[0]?h[1]:''};
 function cariAlanlari(c){c=c||{};return[
- {name:'ad',label:'Şirket / Kişi Adı',value:c.ad,req:1},
+ {name:'ad',label:'Cari Adı (listelerde görünen kısa ad)',value:c.ad,req:1},
+ {name:'unvan',label:'Tam Şirket Ünvanı (isteğe bağlı; cari sayfasında ve ekstrede görünür)',value:c.unvan},
  {name:'hesap',label:'Cari Türü / Hesap Kodu',type:'select',value:c.hesap||'',options:HESAPLAR},
  {name:'vdairesi',label:'Vergi Dairesi',value:c.vdairesi},
  {name:'vergi',label:'Vergi No / TC',value:c.vergi},
@@ -2301,7 +2303,7 @@ function yeniYilCari(id){
   {name:'yil',label:'Yeni cari yılı',type:'number',value:yil0,req:1},
   {name:'devir',label:'Önceki cari bakiyesi',type:'select',value:Math.abs(b.net)>0.004?'evet':'hayir',options:[['evet','Yeni cariye devret (eski cari sıfırlanır)'],['hayir','Devretme, sıfırdan başla']]}
  ],o=>{
-  const n={ad:c.ad,hesap:c.hesap||'',vdairesi:c.vdairesi||'',vergi:c.vergi||'',tel:c.tel||'',eposta:c.eposta||'',adres:c.adres||'',yil:o.yil};
+  const n={ad:c.ad,unvan:c.unvan||'',hesap:c.hesap||'',vdairesi:c.vdairesi||'',vergi:c.vergi||'',tel:c.tel||'',eposta:c.eposta||'',adres:c.adres||'',yil:o.yil};
   yilKontrol(n);
   const y={id:uid(),...n};db.cariler.push(y);
   if(o.devir==='evet'&&Math.abs(b.net)>0.004){
@@ -2324,14 +2326,14 @@ function pgCari(id){
  const cs=db.cekler.filter(x=>x.cariId===id);
  const hc=hs.map(h=>({tarih:h.tarih,h})).concat(cs.map(c=>({tarih:c.tarih,c}))).sort((a,b)=>b.tarih.localeCompare(a.tarih));
  const tn={alis:'Alış',satis:'Satış',odeme:'Ödeme',tahsilat:'Tahsilat',devira:'Devir (açılış)',devirk:'Devir (kapanış)'};
- return `<div class="top"><div><a href="javascript:void(0)" onclick="go('cariler')" style="color:var(--mut);text-decoration:none;font-size:13px">← Cariler</a><h2>${esc(c.ad)} <span class="tag t-devira" style="font-size:12px;vertical-align:middle">${esc(c.yil)}</span>${c.hesap?` <span class="tag" style="font-size:12px;vertical-align:middle" title="${esc(hesapAd(c.hesap))}">${esc(c.hesap)}</span>`:''}</h2><small style="color:var(--mut);display:block;line-height:1.6">${cariIletisim(c)}</small></div>
+ return `<div class="top"><div><a href="javascript:void(0)" onclick="go('cariler')" style="color:var(--mut);text-decoration:none;font-size:13px">← Cariler</a><h2>${esc(c.ad)} <span class="tag t-devira" style="font-size:12px;vertical-align:middle">${esc(c.yil)}</span>${c.hesap?` <span class="tag" style="font-size:12px;vertical-align:middle" title="${esc(hesapAd(c.hesap))}">${esc(c.hesap)}</span>`:''}</h2>${c.unvan&&c.unvan.trim()?`<div style="font-size:14px;margin-top:2px">${esc(c.unvan)}</div>`:''}<small style="color:var(--mut);display:block;line-height:1.6">${cariIletisim(c)}</small></div>
  <div class="row"><button class="btn ghost sm" onclick="cariDuzenle('${id}')">Düzenle</button><button class="btn dng sm" onclick="cariSil('${id}')">Sil</button></div></div>
  <div class="grid g3">
   <div class="card stat"><small>ALACAK (bize borçlu)</small><b class="green">${fmt(b.alacak)}</b>${b.fazlaOde>0.004?`<small style="margin-top:4px">dahil: ${fmt(b.fazlaOde)} fazla ödeme</small>`:''}</div>
   <div class="card stat "><small>VERECEK (borcumuz)</small><b class="${b.verecek>0?'red':'green'}">${fmt(b.verecek)}</b>${b.fazlaTah>0.004?`<small style="margin-top:4px">dahil: ${fmt(b.fazlaTah)} fazla tahsilat</small>`:''}</div>
   <div class="card stat "><small>GENEL TOPLAM</small><b class="${clr(b.net)}">${fmt(b.net)}</b></div>
  </div>
- ${(()=>{const k=bekleyenCek(id);return k.adet?`<div class="card" style="margin:10px 0"><small style="color:var(--mut)">🕓 BEKLEYEN ÇEK / SENET (${k.adet} adet)</small><div style="margin-top:4px">${k.alacak?`<span class="green">Alınacak: <b>${fmt(k.alacak)}</b></span>`:''}${k.alacak&&k.verecek?' · ':''}${k.verecek?`<span class="red">Verilecek: <b>${fmt(k.verecek)}</b></span>`:''}</div><small style="display:block;margin-top:4px;color:var(--mut)">Bakiyeye dahildir. PDF ve Excel ekstrede gösterilmez ve ekstre bakiyesine katılmaz.</small></div>`:''})()}
+ ${(()=>{const k=bekleyenCek(id);return k.adet?`<div class="card" style="margin:10px 0"><small style="color:var(--mut)">🕓 BEKLEYEN ÇEK / SENET (${k.adet} adet)</small><div style="margin-top:4px">${k.alacak?`<span class="green">Alınacak: <b>${fmt(k.alacak)}</b></span>`:''}${k.alacak&&k.verecek?' · ':''}${k.verecek?`<span class="red">Verilecek: <b>${fmt(k.verecek)}</b></span>`:''}</div><small style="display:block;margin-top:4px;color:var(--mut)">Bakiyeye ve ekstreye dahildir; tahsil/ödeme yapılınca kasa veya bankaya işlenir.</small></div>`:''})()}
  <div class="row" style="margin:14px 0">
   <button class="btn" onclick="hareketEkle('${id}','alis')">+ Alış</button>
   <button class="btn" onclick="hareketEkle('${id}','satis')">+ Satış</button>
