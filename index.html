@@ -320,7 +320,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.17.1',SURUM_TARIH='26.11.2026';
+const SURUM='1.17.2',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -919,7 +919,7 @@ function yuvarla(v){return Math.round(v*100)/100}
 function borcSutunu(h){if(h.tip==='satis'||h.tip==='odeme')return true;if(h.tip==='alis'||h.tip==='tahsilat')return false;if(h.tip==='devira')return h.yon!=='verecek';return h.yon==='verecek'}
 /* vadesi gelmemiş / henüz kapanmamış çek-senet (cari bakiyesine dahildir, ekstrede normal satır olarak yer alır) */
 function bekleyenCek(id){const o={alacak:0,verecek:0,adet:0};db.cekler.filter(c=>c.cariId===id&&c.durum==='bekliyor').forEach(c=>{if(c.yon==='alacak')o.alacak+=c.tutar;else o.verecek+=c.tutar;o.adet++});o.alacak=yuvarla(o.alacak);o.verecek=yuvarla(o.verecek);return o}
-const bekleyenSatir=(id,css)=>{const k=bekleyenCek(id);return k.adet?`<div style="${css||'margin-top:4px;font-size:12px'}"><span style="color:var(--y)">🕓 Bekleyen çek/senet (${k.adet})</span>${k.alacak?` · <span class="green">Alınacak: ${fmt(k.alacak)}</span>`:''}${k.verecek?` · <span class="red">Verilecek: ${fmt(k.verecek)}</span>`:''} <span style="color:var(--mut)">· bakiyeye zaten yansıdı, tahsilde kasa/bankaya girer</span></div>`:''};
+const bekleyenSatir=(id,css)=>{const k=bekleyenCek(id);return k.adet?`<div style="${css||'margin-top:4px;font-size:12px'}"><span style="color:var(--y)">🕓 Bekleyen çek/senet (${k.adet})</span>${k.alacak?` · <span class="green">Alınacak: ${fmt(k.alacak)}</span>`:''}${k.verecek?` · <span class="red">Verilecek: ${fmt(k.verecek)}</span>`:''}</div>`:''};
 function ekstreSatirlari(id){
  const out=[],tn={satis:'Satış',alis:'Alış',odeme:'Ödeme',tahsilat:'Tahsilat',devira:'Önceki yıldan devir',devirk:'Yeni yıl carisine devir'};
  db.hareketler.filter(h=>h.cariId===id).forEach(h=>{
