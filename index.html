@@ -321,7 +321,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.19.2',SURUM_TARIH='26.11.2026';
+const SURUM='1.19.3',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -913,6 +913,8 @@ async function puantajForm(ad,id){
   if(!say)throw new Error('Bu tarihlerde aynı türde kayıt zaten var');
   save();setTimeout(()=>toast(say+' kayıt eklendi'+(atl?' ('+atl+' gün zaten kayıtlı olduğu için atlandı)':''),4000),80);
  });
+ const tg=()=>{const t=$('#f_tur').value,m=t==='mesai';[['saat',m],['carpan',m],['gun',!m],['bitis',!m],['atla',!m]].forEach(([n,g])=>{const e=$('#f_'+n);if(!e)return;const l=e.previousElementSibling;e.style.display=g?'':'none';if(l&&l.tagName==='LABEL')l.style.display=g?'':'none'})};
+ $('#f_tur').addEventListener('change',tg);tg();
 }
 async function puantajSil(id){
  const r=pListe().find(x=>x.id===id);if(!r)return;
