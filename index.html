@@ -105,6 +105,7 @@ mark{background:#ffc40040;color:var(--y);border-radius:3px;padding:0 1px}
  <a href="javascript:void(0)" onclick="go('cek')" data-r="cek" class="ek"><span>🧾</span>Çek/Senet</a>
  <a href="javascript:void(0)" onclick="go('kasa')" data-r="kasa" class="ek"><span>💵</span>Kasa</a>
  <a href="javascript:void(0)" onclick="go('giderler')" data-r="giderler" class="ek"><span>💸</span>Giderler</a>
+ <a href="javascript:void(0)" onclick="go('personel')" data-r="personel" class="ek"><span>👷</span>Personel</a>
  <a href="javascript:void(0)" onclick="go('teklif')" data-r="teklif" class="ek"><span>📄</span>Teklif</a>
  <a href="javascript:void(0)" onclick="go('notlar')" data-r="notlar" class="ek"><span>📝</span>Notlar</a>
  <a href="javascript:void(0)" onclick="go('ayarlar')" data-r="ayarlar" class="ek"><span>⚙️</span>Ayarlar</a>
@@ -118,7 +119,7 @@ mark{background:#ffc40040;color:var(--y);border-radius:3px;padding:0 1px}
 <script>
 const $=s=>document.querySelector(s);
 const KEY='muhasebe_pro_v1';
-const DEF=()=>({cariler:[],hareketler:[],cekler:[],kasa:[],bankalar:[],teklifler:[],tekrar:[],urunler:[],kullanicilar:[],notlar:[],belgeler:[],ayar:{kdv:20,firma:'',vdairesi:'',vergi:'',tel:'',eposta:'',adres:''}});
+const DEF=()=>({cariler:[],hareketler:[],cekler:[],kasa:[],bankalar:[],teklifler:[],tekrar:[],urunler:[],puantaj:[],kullanicilar:[],notlar:[],belgeler:[],ayar:{kdv:20,firma:'',vdairesi:'',vergi:'',tel:'',eposta:'',adres:''}});
 let db=DEF();
 let uyari=false;
 let dirty=false;
@@ -320,7 +321,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.18.1',SURUM_TARIH='26.11.2026';
+const SURUM='1.19.0',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -470,6 +471,7 @@ function render(){
   else if(r[0]==='bankalar')A.innerHTML=pgBankalar();
   else if(r[0]==='kasa')A.innerHTML=pgKasa();
   else if(r[0]==='giderler')A.innerHTML=pgGiderler();
+  else if(r[0]==='personel')A.innerHTML=pgPersonel();
   else if(r[0]==='ayarlar')A.innerHTML=pgAyarlar();
   else if(r[0]==='notlar')A.innerHTML=pgNotlar();
   else if(r[0]==='teklif'){A.innerHTML=pgTeklif();initTeklif()}
@@ -507,7 +509,7 @@ function pgPanel(){
   ${(()=>{const tb=taksitBekleyen(),net=h.bakiye+g.alacak+c.alacak+tb.giris-g.verecek-c.verecek-tb.cikis;return `<div class="card stat " style="grid-column:1/-1;cursor:pointer" onclick="go('hazine')"><small>${KASA_IKON} ${net<0?'VERECEK (varlıklar borcu karşılamıyor)':'GENEL HAZİNE (nakit + alacaklar − borçlar)'}</small><b class="${net<0?'red':'green'}" style="font-size:28px">${net<0?'Verecek: '+fmt(Math.abs(net)):'Genel Hazine: '+fmt(net)}</b><small style="margin-top:6px">Toplam Nakit (Kasa + Banka): ${fmt(h.bakiye)} · Detay için dokun</small></div>`})()}
  </div>
  <div class="top" style="margin-top:22px"><h3>Hızlı İşlemler</h3></div>
- <div class="row"><button class="btn" onclick="yeniCari()">+ Yeni Cari</button><button class="btn ghost" onclick="go('cariler')">Carilere Git</button><button class="btn ghost" onclick="go('teklif')">Teklif Hazırla</button><button class="btn ghost" onclick="nakitForm()">📅 Nakit Akışı</button><button class="btn ghost" onclick="go('giderler')">🔁 Tekrarlayan Giderler</button></div>
+ <div class="row"><button class="btn" onclick="yeniCari()">+ Yeni Cari</button><button class="btn ghost" onclick="go('cariler')">Carilere Git</button><button class="btn ghost" onclick="go('teklif')">Teklif Hazırla</button><button class="btn ghost" onclick="nakitForm()">📅 Nakit Akışı</button><button class="btn ghost" onclick="go('giderler')">🔁 Tekrarlayan Giderler</button><button class="btn ghost" onclick="go('personel')">👷 Personel Takip</button></div>
  ${db.cariler.length?'':'<div class="empty">Henüz cari yok. "+ Yeni Cari" ile ilk şirketi ekleyerek başlayın.</div>'}`;
 }
 /* ================= v1.18: tekrarlayan giderler, nakit akışı, makbuz, grafik, ürün listesi, teklif→satış, geri al ================= */
@@ -797,6 +799,208 @@ function tkSatisa(id){
  if(t.satisa&&t.satisa.ids&&t.satisa.ids.some(i=>db.hareketler.some(h=>h.id===i)))
   ask('Bu teklif '+fd(t.satisa.tarih)+' tarihinde zaten '+cariAd(t.satisa.cariId)+' carisine satışa çevrilmiş. Yine de yeni satış kaydı oluşturulsun mu?','Devam').then(r=>{if(r)git()});
  else git();
+}
+
+/* ================= v1.19: Personel takip (devamsızlık, mesai, mesai ödemesi) ================= */
+const PTUR={mesai:'Mesai',devamsiz:'Devamsızlık',izin:'Ücretli izin',rapor:'Raporlu'};
+let perAy=today().slice(0,7);
+const sayiS=x=>(+x||0).toLocaleString('tr-TR',{maximumFractionDigits:2});
+const pListe=()=>(db.puantaj=db.puantaj||[]);
+const pOdendi=r=>!!r.kasaId&&db.kasa.some(k=>k.id===r.kasaId);
+const pArg=ad=>"decodeURIComponent('"+encodeURIComponent(ad).replace(/'/g,'%27')+"')";
+const pBilgi=ad=>(db.personel||[]).find(p=>p.ad===ad)||{ad,sahip:false};
+const pKayit=(ad,ay)=>pListe().filter(r=>r.kisi===ad&&(!ay||String(r.tarih).slice(0,7)===ay));
+function pOzet(ad,ay){
+ const o={dev:0,izin:0,rapor:0,saat:0,tutar:0,odenen:0,kalan:0};
+ pKayit(ad,ay).forEach(r=>{
+  if(r.tur==='mesai'){o.saat+=+r.saat||0;o.tutar+=+r.tutar||0;if(pOdendi(r))o.odenen+=+r.tutar||0;else o.kalan+=+r.tutar||0}
+  else if(r.tur==='devamsiz')o.dev+=+r.gun||0;else if(r.tur==='izin')o.izin+=+r.gun||0;else if(r.tur==='rapor')o.rapor+=+r.gun||0});
+ Object.keys(o).forEach(k=>o[k]=yuvarla(o[k]));return o;
+}
+const pAylar=()=>{const s=new Set(pListe().map(r=>String(r.tarih).slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));s.add(today().slice(0,7));return [...s].sort().reverse()};
+function pNum(v){return +String(v==null?'':v).replace(',','.')||0}
+function pgPersonel(){
+ const P=personelListe(),ay=perAy,aylar=pAylar();if(!aylar.includes(ay))aylar.unshift(ay);
+ const T=P.reduce((a,p)=>{const o=pOzet(p.ad,ay),h=pOzet(p.ad,'');a.dev+=o.dev;a.izin+=o.izin;a.rapor+=o.rapor;a.saat+=o.saat;a.tutar+=o.tutar;a.kalan+=h.kalan;a.odenen+=h.odenen;return a},{dev:0,izin:0,rapor:0,saat:0,tutar:0,kalan:0,odenen:0});
+ const kart=p=>{
+  const o=pOzet(p.ad,ay),h=pOzet(p.ad,''),b=pBilgi(p.ad),yil=pListe().filter(r=>r.kisi===p.ad&&r.tur==='mesai'&&String(r.tarih).slice(0,4)===ay.slice(0,4)).reduce((a,r)=>a+(+r.saat||0),0);
+  const st=(l,v,c)=>'<div style="min-width:0"><small style="color:var(--mut);display:block">'+l+'</small><b'+(c?' class="'+c+'"':'')+'>'+v+'</b></div>';
+  return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><b style="font-size:16px;overflow-wrap:anywhere">'+esc(p.ad)+'</b>'+(p.sahip?' <span class="tag">Şirket sahibi</span>':'')+'<br><small style="color:var(--mut)">'+(b.saatlik>0?'Saatlik ücret: <b style="color:var(--tx)">'+fmt(b.saatlik)+'</b>'+((+b.carpan||1)!==1?' × '+sayiS(b.carpan):''):'⚠️ Saatlik ücret girilmemiş')+(b.tel?' · '+esc(b.tel):'')+(b.giris?' · İşe giriş: '+fd(b.giris):'')+'</small></div>'
+   +'<div style="white-space:nowrap"><button class="btn sm" onclick="puantajForm('+pArg(p.ad)+')">+ Kayıt Gir</button> <button class="btn sm" onclick="perOde('+pArg(p.ad)+')">💸 Ödeme Yap</button> <button class="btn ghost sm" onclick="perDetay('+pArg(p.ad)+')">Detay</button> <button class="btn ghost sm" onclick="personelForm('+pArg(p.ad)+')">✎</button></div></div>'
+   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+   +st('Devamsızlık ('+ayAdiYil(ay)+')',sayiS(o.dev)+' gün',o.dev?'red':'')+st('Ücretli izin',sayiS(o.izin)+' gün')+st('Raporlu',sayiS(o.rapor)+' gün')+st('Mesai saati',sayiS(o.saat)+' sa')+st('Mesai ücreti (bu ay)',fmt(o.tutar),'yel')
+   +'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+   +st('Ödenmemiş mesai alacağı (toplam)',fmt(h.kalan),h.kalan>0?'red':'')+st('Bugüne kadar ödenen mesai',fmt(h.odenen),'green')+st('Toplam hak edilen mesai',fmt(h.tutar))+'</div>'
+   +(yil>270?'<small style="display:block;margin-top:8px;color:#ff9a3d">⚠️ '+ay.slice(0,4)+' yılında '+sayiS(yil)+' saat fazla mesai yapıldı; İş Kanunu yıllık fazla mesai sınırı 270 saattir.</small>':'')+'</div>';
+ };
+ return '<div class="top"><h2>👷 Personel Takip</h2><div class="row"><button class="btn" onclick="personelForm()">+ Personel Ekle</button><button class="btn ghost" onclick="puantajForm()">+ Devamsızlık / Mesai Gir</button></div></div>'
+  +'<p style="color:var(--mut);font-size:12.5px;margin:0 0 10px;line-height:1.5">Devamsızlık, izin ve fazla mesai (saat) kayıtlarını girin. Mesai ücreti = saat × kişinin saatlik ücreti (× çarpan). "Ödeme Yap" ile ödenmemiş mesailer kasadan veya bankadan ödenir; Giderler\'de "Mesai Ücreti" olarak görünür.</p>'
+  +'<div class="row" style="margin-bottom:12px;align-items:center"><select id="per_ay" onchange="perAy=this.value;render()" style="max-width:240px">'+aylar.map(a=>'<option value="'+a+'"'+(a===ay?' selected':'')+'>'+ayAdiYil(a)+'</option>').join('')+'</select><button class="btn ghost" onclick="perRapor(\'xlsx\')">📊 Excel</button><button class="btn ghost" onclick="perRapor(\'pdf\')">📄 PDF</button></div>'
+  +'<div class="grid g2" style="margin-bottom:12px"><div class="card stat"><small>Devamsızlık · '+ayAdiYil(ay)+'</small><b class="'+(T.dev?'red':'')+'">'+sayiS(T.dev)+' gün</b></div><div class="card stat"><small>Mesai · '+ayAdiYil(ay)+'</small><b class="yel">'+sayiS(T.saat)+' saat · '+fmt(T.tutar)+'</b></div><div class="card stat"><small>Ödenmemiş mesai (tüm zamanlar)</small><b class="'+(T.kalan>0?'red':'')+'">'+fmt(T.kalan)+'</b></div><div class="card stat"><small>Bugüne kadar ödenen mesai</small><b class="green">'+fmt(T.odenen)+'</b></div></div>'
+  +(P.length?P.map(kart).join(''):'<div class="empty">Henüz personel yok. "+ Personel Ekle" ile başlayın.</div>');
+}
+function personelForm(ad){
+ const d=ad?pBilgi(ad):null;
+ form(d?'✎ Personel Bilgileri':'👷 Yeni Personel',[
+  {name:'ad',label:'Ad Soyad',req:1,value:d?d.ad:''},
+  {name:'sahip',label:'Türü',type:'select',value:d&&d.sahip?'1':'0',options:[['0','Çalışan'],['1','Şirket sahibi']]},
+  {name:'saatlik',label:'Saatlik ücret (₺) — mesai hesabında kullanılır',type:'number',value:d&&d.saatlik?d.saatlik:''},
+  {name:'carpan',label:'Mesai çarpanı (normal 1; %50 zamlı için 1,5)',type:'number',value:d&&d.carpan?d.carpan:1},
+  {name:'tel',label:'Telefon (isteğe bağlı)',value:d?d.tel||'':''},
+  {name:'giris',label:'İşe giriş tarihi (isteğe bağlı)',type:'date',value:d?d.giris||'':''},
+  {name:'not',label:'Not (isteğe bağlı)',value:d?d.not||'':''}
+ ],o=>{
+  const yeni=String(o.ad).trim();if(!yeni)throw new Error('Ad girin');
+  const car=pNum(o.carpan)||1;if(car<1||car>5)throw new Error('Çarpan 1 ile 5 arasında olmalı');
+  db.personel=db.personel||[];
+  if(d&&yeni!==d.ad){
+   if(personelListe().some(p=>p.ad===yeni))throw new Error('Bu isimde bir personel zaten var');
+   db.kasa.forEach(k=>{if(k.kisi===d.ad)k.kisi=yeni});pListe().forEach(r=>{if(r.kisi===d.ad)r.kisi=yeni});(db.tekrar||[]).forEach(t=>{if(t.kisi===d.ad)t.kisi=yeni});
+  }else if(!d&&personelListe().some(p=>p.ad===yeni))throw new Error('Bu isimde bir personel zaten var');
+  let p=db.personel.find(x=>x.ad===(d?d.ad:yeni));if(!p){p={ad:yeni};db.personel.push(p)}
+  Object.assign(p,{ad:yeni,sahip:o.sahip==='1',saatlik:o.saatlik>0?o.saatlik:0,carpan:car,tel:o.tel||'',giris:o.giris||'',not:o.not||''});
+  save();
+ });
+}
+function puantajForm(ad,id){
+ const P=personelListe();if(!P.length){toast('Önce "+ Personel Ekle" ile personel ekleyin');return}
+ const d=id?pListe().find(x=>x.id===id):null;
+ if(d&&pOdendi(d)){toast('Ödenmiş mesai kaydı değiştirilemez. Önce Giderler\'den ilgili ödemeyi silin.',5000);return}
+ const sec=d?d.kisi:(ad||P[0].ad);
+ form(d?'✎ Kaydı Düzenle':'👷 Devamsızlık / Mesai Gir',[
+  {name:'kisi',label:'Personel',type:'select',value:sec,options:P.map(p=>[p.ad,p.ad])},
+  {name:'tarih',label:'Tarih',type:'date',value:d?d.tarih:today(),req:1},
+  {name:'tur',label:'Kayıt türü',type:'select',value:d?d.tur:'mesai',options:[['mesai','Fazla mesai (saat)'],['devamsiz','Devamsızlık (mazeretsiz)'],['izin','Ücretli izin'],['rapor','Raporlu / hastalık izni']]},
+  {name:'saat',label:'Mesai saati (yalnızca mesai için; örn. 2,5)',type:'number',value:d&&d.tur==='mesai'?d.saat:''},
+  {name:'carpan',label:'Çarpan (yalnızca mesai; boşsa kişinin çarpanı)',type:'number',value:d&&d.tur==='mesai'&&d.carpan?d.carpan:''},
+  {name:'gun',label:'Gün (devamsızlık / izin / rapor için; yarım gün 0,5)',type:'number',value:d&&d.tur!=='mesai'?d.gun:1},
+  ...(d?[]:[{name:'bitis',label:'Son gün (çok günlük devamsızlık/izin/rapor için; boşsa tek gün)',type:'date',value:''},{name:'atla',label:'Çok günlükte hafta sonlarını atla',type:'select',value:'1',options:[['1','Evet (Cumartesi-Pazar sayılmasın)'],['0','Hayır (her gün sayılsın)']]}]),
+  {name:'not',label:'Not (isteğe bağlı)',value:d?d.not||'':''}
+ ],o=>{
+  const b=pBilgi(o.kisi);
+  const mk=(tarih)=>{const r={id:d?d.id:uid(),kisi:o.kisi,tarih,tur:o.tur,not:o.not||''};
+   if(o.tur==='mesai'){const saat=pNum(o.saat);if(!(saat>0&&saat<=24))throw new Error('Mesai saati 0 ile 24 arasında olmalı');
+    if(!(b.saatlik>0))throw new Error(o.kisi+' için saatlik ücret girilmemiş. Önce Personel Takip sayfasında ✎ ile saatlik ücreti girin.');
+    const car=pNum(o.carpan)||(+b.carpan||1);if(car<1||car>5)throw new Error('Çarpan 1 ile 5 arasında olmalı');
+    r.saat=saat;r.carpan=car;r.ucret=b.saatlik;r.tutar=yuvarla(saat*b.saatlik*car)}
+   else{const gun=pNum(o.gun)||0;if(!(gun>0&&gun<=1))throw new Error('Gün 0,5 veya 1 olmalı (her gün için ayrı kayıt oluşur)');r.gun=gun}
+   return r};
+  if(d){const r=mk(o.tarih);if(pListe().some(x=>x.id!==d.id&&x.kisi===r.kisi&&x.tarih===r.tarih&&x.tur===r.tur))throw new Error('Bu personel için bu tarihte aynı türde kayıt zaten var');
+   Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,r);save();return}
+  let gunler=[o.tarih];
+  if(o.tur!=='mesai'&&o.bitis&&o.bitis>o.tarih){gunler=[];for(let t=o.tarih,n=0;t<=o.bitis&&n<62;t=addGun(t,1),n++){const w=new Date(t+'T12:00:00').getDay();if(o.atla==='1'&&(w===0||w===6))continue;gunler.push(t)}}
+  else if(o.bitis&&o.bitis<o.tarih)throw new Error('Son gün başlangıçtan önce olamaz');
+  if(!gunler.length)throw new Error('Seçilen aralıkta sayılacak gün yok');
+  let say=0,atl=0;
+  gunler.forEach(t=>{if(pListe().some(x=>x.kisi===o.kisi&&x.tarih===t&&x.tur===o.tur)){atl++;return}pListe().push(mk(t));say++});
+  if(!say)throw new Error('Bu tarihlerde aynı türde kayıt zaten var');
+  save();setTimeout(()=>toast(say+' kayıt eklendi'+(atl?' ('+atl+' gün zaten kayıtlı olduğu için atlandı)':''),4000),80);
+ });
+}
+function puantajSil(id){
+ const r=pListe().find(x=>x.id===id);if(!r)return;
+ if(pOdendi(r)){toast('Ödenmiş mesai kaydı silinemez. Önce Giderler\'den ilgili ödemeyi silin.',5000);return}
+ confirmDel('Kayıt silinsin mi? ('+fd(r.tarih)+' · '+PTUR[r.tur]+')',()=>{db.puantaj=db.puantaj.filter(x=>x.id!==id)});
+}
+function perOde(ad){
+ const bek=pListe().filter(r=>r.kisi===ad&&r.tur==='mesai'&&!pOdendi(r));
+ if(!bek.length){toast(ad+' için ödenmemiş mesai yok');return}
+ const ay={};bek.forEach(r=>{const a=String(r.tarih).slice(0,7);(ay[a]=ay[a]||{s:0,t:0,n:0});ay[a].s+=r.saat;ay[a].t+=r.tutar;ay[a].n++});
+ const T=yuvarla(bek.reduce((a,r)=>a+r.tutar,0)),S=yuvarla(bek.reduce((a,r)=>a+r.saat,0));
+ const opt=[['hepsi','Tümü — '+bek.length+' kayıt · '+sayiS(S)+' saat · '+fmt(T)],...Object.keys(ay).sort().map(a=>[a,ayAdiYil(a)+' — '+ay[a].n+' kayıt · '+sayiS(yuvarla(ay[a].s))+' saat · '+fmt(yuvarla(ay[a].t))])];
+ form('💸 Mesai Ödemesi: '+esc(ad),[
+  {name:'donem',label:'Hangi mesailer ödensin?',type:'select',value:'hepsi',options:opt},
+  {name:'tarih',label:'Ödeme tarihi',type:'date',value:today(),req:1},
+  {name:'odeme',label:'Nasıl ödendi?',type:'select',value:'nakit',options:[['nakit','Nakit (kasadan)'],['havale','Banka havalesi / EFT (bankadan)']]},
+  ...bankaSecAlan(null,'Hangi banka hesabından? (havale için)'),
+  {name:'aciklama',label:'Ek not (isteğe bağlı)',value:''}
+ ],o=>{
+  const sec=bek.filter(r=>o.donem==='hepsi'||String(r.tarih).slice(0,7)===o.donem);
+  if(!sec.length)throw new Error('Ödenecek kayıt bulunamadı');
+  const tutar=yuvarla(sec.reduce((a,r)=>a+r.tutar,0)),saat=yuvarla(sec.reduce((a,r)=>a+r.saat,0));
+  if(!(tutar>0))throw new Error('Ödenecek tutar sıfır');
+  const aylar=[...new Set(sec.map(r=>String(r.tarih).slice(0,7)))].sort();
+  const k={id:uid(),yon:'cikis',gider:'maas',maasTur:'mesai',kisi:ad,tarih:o.tarih,tutar,odeme:o.odeme||'nakit',
+   aciklama:'Mesai ücreti · '+(aylar.length===1?ayAdiYil(aylar[0]):ayAdiYil(aylar[0])+' – '+ayAdiYil(aylar[aylar.length-1]))+' · '+sayiS(saat)+' saat'+(o.aciklama?' · '+o.aciklama:''),puantaj:sec.map(r=>r.id)};
+  if(k.odeme!=='nakit'){const bid=bankaIdOku(o,o.odeme);if(bid)k.bankaId=bid}
+  db.kasa.push(k);sec.forEach(r=>{r.kasaId=k.id});save();
+  setTimeout(()=>toast('Mesai ödemesi kaydedildi: '+fmt(tutar)+' · '+giderOdeme(k),5000),80);
+ });
+}
+function perDetay(ad,ay){
+ const b=pBilgi(ad),m=$('#modal');ay=ay||perAy;
+ const aylar=[...new Set([...pAylar(),ay])].sort().reverse();
+ const ozs=aylar.map(a=>({a,o:pOzet(ad,a)})).filter(x=>x.o.dev||x.o.izin||x.o.rapor||x.o.saat);
+ const H=pOzet(ad,''),L=pKayit(ad,ay).sort((x,y)=>String(x.tarih).localeCompare(String(y.tarih)));
+ const ode=db.kasa.filter(k=>k.maasTur==='mesai'&&k.kisi===ad).sort((x,y)=>String(y.tarih).localeCompare(String(x.tarih)));
+ const sat=r=>{const od=r.tur==='mesai'?(pOdendi(r)?'<span class="green">Ödendi</span><br><small style="color:var(--mut)">'+esc(giderOdeme(db.kasa.find(k=>k.id===r.kasaId)))+'</small>':'<span class="yel">Ödenmedi</span>'):'';
+  return '<tr><td style="white-space:nowrap">'+fd(r.tarih)+'</td><td>'+PTUR[r.tur]+(r.not?'<br><small style="color:var(--mut)">'+esc(r.not)+'</small>':'')+'</td><td class="r">'+(r.tur==='mesai'?sayiS(r.saat)+' sa<br><small style="color:var(--mut)">'+fmt(r.ucret)+(r.carpan!==1?' × '+sayiS(r.carpan):'')+'</small>':sayiS(r.gun)+' gün')+'</td><td class="r">'+(r.tur==='mesai'?'<b>'+fmt(r.tutar)+'</b>':'')+'</td><td>'+od+'</td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="puantajForm('+pArg(ad)+',\''+r.id+'\')">✎</button> <button class="btn dng sm" onclick="puantajSil(\''+r.id+'\')">✕</button></td></tr>'};
+ m.innerHTML='<div class="box" style="max-width:1000px"><h3>👷 '+esc(ad)+'</h3>'
+  +'<p style="color:var(--mut);font-size:12.5px;margin:8px 0">'+(b.saatlik>0?'Saatlik ücret: '+fmt(b.saatlik)+((+b.carpan||1)!==1?' × '+sayiS(b.carpan):''):'Saatlik ücret girilmemiş')+(b.tel?' · '+esc(b.tel):'')+'</p>'
+  +'<div class="grid g2" style="margin-bottom:10px"><div class="card stat"><small>Toplam hak edilen mesai</small><b>'+fmt(H.tutar)+'</b></div><div class="card stat"><small>Bugüne kadar ödenen</small><b class="green">'+fmt(H.odenen)+'</b></div><div class="card stat"><small>Ödenmemiş mesai</small><b class="'+(H.kalan>0?'red':'')+'">'+fmt(H.kalan)+'</b></div><div class="card stat"><small>Toplam mesai saati</small><b>'+sayiS(H.saat)+' sa</b></div></div>'
+  +'<h4 style="margin:12px 0 6px">Aylık özet</h4>'+(ozs.length?'<div class="tw"><table><tr><th>Ay</th><th class="r">Devamsız</th><th class="r">İzin</th><th class="r">Rapor</th><th class="r">Mesai saat</th><th class="r">Mesai ücreti</th><th class="r">Ödenen</th><th class="r">Ödenmemiş</th></tr>'+ozs.map(x=>'<tr><td>'+ayAdiYil(x.a)+'</td><td class="r">'+(x.o.dev?'<b class="red">'+sayiS(x.o.dev)+'</b>':'0')+'</td><td class="r">'+sayiS(x.o.izin)+'</td><td class="r">'+sayiS(x.o.rapor)+'</td><td class="r">'+sayiS(x.o.saat)+'</td><td class="r">'+fmt(x.o.tutar)+'</td><td class="r green">'+fmt(x.o.odenen)+'</td><td class="r '+(x.o.kalan>0?'red':'')+'">'+fmt(x.o.kalan)+'</td></tr>').join('')+'</table></div>':'<div class="empty">Henüz kayıt yok.</div>')
+  +'<h4 style="margin:14px 0 6px">Günlük kayıtlar</h4><select id="pd_ay" style="margin-bottom:8px;max-width:240px">'+aylar.map(a=>'<option value="'+a+'"'+(a===ay?' selected':'')+'>'+ayAdiYil(a)+'</option>').join('')+'</select>'
+  +(L.length?'<div class="tw"><table><tr><th>Tarih</th><th>Tür</th><th class="r">Saat / Gün</th><th class="r">Tutar</th><th>Durum</th><th></th></tr>'+L.map(sat).join('')+'</table></div>':'<div class="empty">Bu ayda kayıt yok.</div>')
+  +'<h4 style="margin:14px 0 6px">Yapılan mesai ödemeleri</h4>'+(ode.length?'<div class="tw"><table><tr><th>Tarih</th><th>Nasıl ödendi</th><th>Açıklama</th><th class="r">Tutar</th></tr>'+ode.map(k=>'<tr><td>'+fd(k.tarih)+'</td><td>'+esc(giderOdeme(k))+'</td><td>'+esc(k.aciklama||'')+'</td><td class="r"><b class="red">'+fmt(k.tutar)+'</b></td></tr>').join('')+'</table></div>':'<div class="empty">Henüz mesai ödemesi yapılmadı.</div>')
+  +'<div class="row end" style="margin-top:12px"><button class="btn ghost" id="pd_v">Kapat</button><button class="btn ghost" id="pd_o">💸 Ödeme Yap</button><button class="btn" id="pd_e">+ Kayıt Gir</button></div></div>';
+ m.classList.add('open');$('#pd_v').onclick=closeM;$('#pd_e').onclick=()=>puantajForm(ad);$('#pd_o').onclick=()=>perOde(ad);$('#pd_ay').onchange=e=>perDetay(ad,e.target.value);
+}
+/* ---- Raporlar ---- */
+function perSheets(ay){
+ const P=personelListe(),F=(f,s,v)=>({f,s,v}),N=v=>({v:+v||0,s:0}),sheets=[];
+ const ozet=[],r0=6;
+ P.forEach((p,i)=>{const o=pOzet(p.ad,ay),h=pOzet(p.ad,''),b=pBilgi(p.ad);ozet.push([p.ad,b.saatlik>0?XM(b.saatlik):'',N(o.dev),N(o.izin),N(o.rapor),N(o.saat),XM(o.tutar),XM(h.odenen),XM(h.kalan)])});
+ const n=P.length,tp=(c)=>P.reduce((a,p)=>a+({C:pOzet(p.ad,ay).dev,D:pOzet(p.ad,ay).izin,E:pOzet(p.ad,ay).rapor,F:pOzet(p.ad,ay).saat,G:pOzet(p.ad,ay).tutar,H:pOzet(p.ad,'').odenen,I:pOzet(p.ad,'').kalan}[c]),0);
+ if(n)ozet.push([XT('TOPLAM'),'',...['C','D','E','F'].map(c=>F('SUM('+c+r0+':'+c+(r0+n-1)+')',c==='F'?7:7,yuvarla(tp(c)))),...['G','H','I'].map(c=>F('SUM('+c+r0+':'+c+(r0+n-1)+')',5,yuvarla(tp(c))))]);
+ sheets.push({ad:'Personel Özeti',ust:[{baslik:'PERSONEL TAKİP — '+ayAdiYil(ay).toLocaleUpperCase('tr')+' — '+(db.ayar.firma||'Firma')},[XA('Devamsızlık, izin, rapor (gün) ve mesai (saat / ücret) seçili aya aittir. Ödenen / ödenmemiş mesai bugüne kadarki toplamdır. Hazırlanma: '+fd(today()))],[],[]],freeze:false,kol:[{b:'Personel',w:26},{b:'Saatlik ücret (₺)',w:16},{b:'Devamsız (gün)',w:14},{b:'Ücretli izin (gün)',w:15},{b:'Raporlu (gün)',w:14},{b:'Mesai (saat)',w:13},{b:'Mesai ücreti — ay (₺)',w:20},{b:'Bugüne kadar ödenen mesai (₺)',w:26},{b:'Ödenmemiş mesai (₺)',w:20}],satir:ozet});
+ const gun=[];pListe().filter(r=>String(r.tarih).slice(0,7)===ay).sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||a.kisi.localeCompare(b.kisi,'tr')).forEach(r=>{
+  const k=r.tur==='mesai'&&pOdendi(r)?db.kasa.find(x=>x.id===r.kasaId):null;
+  gun.push([XD(r.tarih),r.kisi,PTUR[r.tur],r.tur==='mesai'?N(r.saat):'',r.tur!=='mesai'?N(r.gun):'',r.tur==='mesai'?XM(r.ucret):'',r.tur==='mesai'?N(r.carpan):'',r.tur==='mesai'?XM(r.tutar):'',r.tur==='mesai'?(k?'Ödendi — '+giderOdeme(k)+' ('+fd(k.tarih)+')':'Ödenmedi'):'',r.not||''])});
+ const gn=gun.length;if(gn)gun.push([XT('TOPLAM'),'','',F('SUM(D6:D'+(5+gn)+')',7,yuvarla(pListe().filter(r=>String(r.tarih).slice(0,7)===ay&&r.tur==='mesai').reduce((a,r)=>a+r.saat,0))),F('SUM(E6:E'+(5+gn)+')',7,yuvarla(pListe().filter(r=>String(r.tarih).slice(0,7)===ay&&r.tur!=='mesai').reduce((a,r)=>a+r.gun,0))),'','',F('SUM(H6:H'+(5+gn)+')',5,yuvarla(pListe().filter(r=>String(r.tarih).slice(0,7)===ay&&r.tur==='mesai').reduce((a,r)=>a+r.tutar,0))),'','']);
+ sheets.push({ad:'Günlük Kayıtlar',ust:[{baslik:'GÜNLÜK PUANTAJ — '+ayAdiYil(ay).toLocaleUpperCase('tr')},[XA('Seçili aydaki tüm devamsızlık, izin, rapor ve mesai kayıtları.')],[],[]],freeze:false,kol:[{b:'Tarih',w:12},{b:'Personel',w:24},{b:'Tür',w:16},{b:'Mesai (saat)',w:12},{b:'Gün',w:8},{b:'Saatlik ücret (₺)',w:15},{b:'Çarpan',w:9},{b:'Mesai ücreti (₺)',w:16},{b:'Durum / nasıl ödendi',w:36},{b:'Not',w:24}],satir:gun});
+ const od=db.kasa.filter(k=>k.maasTur==='mesai').sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))).map(k=>[XD(k.tarih),k.kisi||'',giderOdeme(k),k.aciklama||'',XM(k.tutar)]);
+ if(od.length)od.push([XT('TOPLAM'),'','','',F('SUM(E6:E'+(5+od.length)+')',5,yuvarla(db.kasa.filter(k=>k.maasTur==='mesai').reduce((a,k)=>a+k.tutar,0)))]);
+ sheets.push({ad:'Mesai Ödemeleri',ust:[{baslik:'YAPILAN MESAİ ÖDEMELERİ (tüm zamanlar)'},[XA('Giderler bölümünde "Mesai Ücreti" olarak görünen ödemeler.')],[],[]],freeze:false,kol:[{b:'Tarih',w:12},{b:'Personel',w:24},{b:'Nasıl ödendi',w:30},{b:'Açıklama',w:44},{b:'Tutar (₺)',w:16}],satir:od});
+ return sheets;
+}
+function perTumSheets(){
+ const R=pListe().slice().sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||a.kisi.localeCompare(b.kisi,'tr')).map(r=>{const k=r.tur==='mesai'&&pOdendi(r)?db.kasa.find(x=>x.id===r.kasaId):null;return [XD(r.tarih),r.kisi,PTUR[r.tur],r.tur==='mesai'?{v:r.saat,s:0}:'',r.tur!=='mesai'?{v:r.gun,s:0}:'',r.tur==='mesai'?XM(r.ucret):'',r.tur==='mesai'?{v:r.carpan,s:0}:'',r.tur==='mesai'?XM(r.tutar):'',r.tur==='mesai'?(k?'Ödendi — '+giderOdeme(k)+' ('+fd(k.tarih)+')':'Ödenmedi'):'',r.not||'']});
+ const P=personelListe().map(p=>{const h=pOzet(p.ad,''),b=pBilgi(p.ad);return [p.ad,p.sahip?'Şirket sahibi':'Çalışan',b.saatlik>0?XM(b.saatlik):'',{v:+b.carpan||1,s:0},b.tel||'',b.giris?XD(b.giris):'',{v:h.dev,s:0},{v:h.izin,s:0},{v:h.rapor,s:0},{v:h.saat,s:0},XM(h.tutar),XM(h.odenen),XM(h.kalan)]});
+ return [{ad:'Personel Takip',ust:[{baslik:'PERSONEL BİLGİLERİ VE TOPLAMLAR (tüm zamanlar)'},[XA('Saatlik ücret, devamsızlık / izin / rapor günleri, mesai saat ve ücret toplamları.')],[]],freeze:false,kol:[{b:'Personel',w:24},{b:'Türü',w:14},{b:'Saatlik ücret (₺)',w:16},{b:'Çarpan',w:9},{b:'Telefon',w:16},{b:'İşe giriş',w:12},{b:'Devamsız (gün)',w:14},{b:'Ücretli izin (gün)',w:15},{b:'Raporlu (gün)',w:14},{b:'Mesai (saat)',w:12},{b:'Hak edilen mesai (₺)',w:20},{b:'Ödenen mesai (₺)',w:18},{b:'Ödenmemiş mesai (₺)',w:20}],satir:P},
+  {ad:'Puantaj Kayıtları',ust:[{baslik:'PUANTAJ KAYITLARI (devamsızlık, izin, rapor, mesai)'},[XA('Tüm günlük kayıtlar.')],[]],freeze:false,kol:[{b:'Tarih',w:12},{b:'Personel',w:24},{b:'Tür',w:16},{b:'Mesai (saat)',w:12},{b:'Gün',w:8},{b:'Saatlik ücret (₺)',w:15},{b:'Çarpan',w:9},{b:'Mesai ücreti (₺)',w:16},{b:'Durum / nasıl ödendi',w:36},{b:'Not',w:24}],satir:R}];
+}
+async function perPdf(ay){
+ if(!window.__FR||!window.__FB)throw new Error('Yazı tipi yüklenemedi');
+ const LG=await logoHazirla(),P=pdfYazici(new Yazi(b64bytes(window.__FR)),new Yazi(b64bytes(window.__FB)),LG,false);
+ const L=12,Rr=198,MUT=[110,110,110],OR=[255,122,0],DARK=[17,17,17],YEL=[255,196,0],firma=db.ayar.firma||'Firma Adınız',PH=297;
+ let y=0;
+ const baslik=ilk=>{P.yeni();P.kutu(0,0,210,3,OR);if(ilk){let fy=15;if(LG){const lw=40,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6}P.yaz(L,fy,firma,{f:'B',boyut:12});P.yaz(Rr,16,'PERSONEL TAKİP RAPORU',{f:'B',boyut:14,hiza:'sag'});P.yaz(Rr,22,ayAdiYil(ay)+' · Düzenleme: '+fd(today()),{boyut:9,renk:MUT,hiza:'sag'});y=fy+10}else y=14};
+ baslik(true);
+ const cols=[[L+1,'Personel','sol'],[88,'Devamsız','sag'],[108,'İzin','sag'],[124,'Rapor','sag'],[142,'Mesai (sa)','sag'],[170,'Mesai ücreti','sag'],[Rr-1,'Ödenmemiş','sag']];
+ P.kutu(L,y,Rr-L,7,DARK);cols.forEach(c=>P.yaz(c[0],y+4.8,c[1],{f:'B',boyut:8,renk:YEL,hiza:c[2]==='sag'?'sag':undefined}));y+=7;
+ const PL=personelListe();let T={dev:0,izin:0,rapor:0,saat:0,tutar:0,kalan:0};
+ PL.forEach((p,i)=>{if(y+7>PH-20){baslik(false)}const o=pOzet(p.ad,ay),h=pOzet(p.ad,'');if(i%2)P.kutu(L,y,Rr-L,6.5,[250,250,250]);
+  P.yaz(L+1,y+4.4,P.sar(p.ad,'R',8.5,70)[0]||'',{boyut:8.5});P.yaz(88,y+4.4,sayiS(o.dev),{boyut:8.5,hiza:'sag'});P.yaz(108,y+4.4,sayiS(o.izin),{boyut:8.5,hiza:'sag'});P.yaz(124,y+4.4,sayiS(o.rapor),{boyut:8.5,hiza:'sag'});P.yaz(142,y+4.4,sayiS(o.saat),{boyut:8.5,hiza:'sag'});P.yaz(170,y+4.4,'₺'+pn(o.tutar),{boyut:8.5,hiza:'sag'});P.yaz(Rr-1,y+4.4,'₺'+pn(h.kalan),{f:'B',boyut:8.5,hiza:'sag'});
+  y+=6.5;P.cizgi(L,y,Rr,y,[232,232,232],0.15);T.dev+=o.dev;T.izin+=o.izin;T.rapor+=o.rapor;T.saat+=o.saat;T.tutar+=o.tutar;T.kalan+=h.kalan});
+ if(PL.length){y+=1.5;P.kutu(L,y,Rr-L,8,[255,243,222]);P.yaz(L+2,y+5.6,'TOPLAM',{f:'B',boyut:9.5});[[88,T.dev],[108,T.izin],[124,T.rapor],[142,T.saat]].forEach(c=>P.yaz(c[0],y+5.6,sayiS(c[1]),{f:'B',boyut:9,hiza:'sag'}));P.yaz(170,y+5.6,'₺'+pn(yuvarla(T.tutar)),{f:'B',boyut:9,hiza:'sag'});P.yaz(Rr-1,y+5.6,'₺'+pn(yuvarla(T.kalan)),{f:'B',boyut:9,hiza:'sag'});y+=12}
+ P.yaz(L,y+3,'Devamsız / izin / rapor: gün · Mesai: saat ve seçili ay ücreti · Ödenmemiş: bugüne kadarki ödenmemiş toplam mesai ücreti',{boyut:7.5,renk:MUT});y+=9;
+ PL.forEach(p=>{const R=pKayit(p.ad,ay).sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih)));if(!R.length)return;
+  if(y+16>PH-20)baslik(false);
+  P.yaz(L,y+4,p.ad,{f:'B',boyut:10});y+=7;
+  R.forEach(r=>{if(y+6>PH-20){baslik(false)}const od=r.tur==='mesai'?(pOdendi(r)?'Ödendi':'Ödenmedi'):'';
+   P.yaz(L+2,y+3.6,fd(r.tarih),{boyut:8.5});P.yaz(36,y+3.6,PTUR[r.tur],{boyut:8.5});
+   P.yaz(88,y+3.6,r.tur==='mesai'?sayiS(r.saat)+' saat × ₺'+pn(r.ucret)+(r.carpan!==1?' × '+sayiS(r.carpan):''):sayiS(r.gun)+' gün',{boyut:8.5});
+   if(r.tur==='mesai'){P.yaz(170,y+3.6,'₺'+pn(r.tutar),{boyut:8.5,hiza:'sag'});P.yaz(Rr-1,y+3.6,od,{boyut:8,renk:od==='Ödendi'?[30,150,90]:[200,120,0],hiza:'sag'})}
+   y+=5.4});
+  y+=3});
+ return P.bitir('Personel takip '+ay);
+}
+async function perRapor(tur){
+ const ay=perAy;
+ try{
+  if(tur==='xlsx'){const ad='personel-takip-'+ay+'.xlsx',r=await dosyaKaydet(xlsxYaz(perSheets(ay)),ad);toast(r==='ok'?'Excel kaydedildi: '+ad:r==='iptal'?'Kaydetme iptal edildi':'⚠️ Excel kaydedilemedi',5000)}
+  else{const ad='personel-takip-'+ay+'.pdf',r=await dosyaKaydet(await perPdf(ay),ad);toast(r==='ok'?'PDF kaydedildi: '+ad:r==='iptal'?'Kaydetme iptal edildi':'⚠️ PDF kaydedilemedi',5000)}
+ }catch(e){toast('Rapor oluşturulamadı: '+(e&&e.message||e),5000)}
 }
 
 /* ---------- Notlar ---------- */
@@ -2275,6 +2479,7 @@ function tumVeriXlsx(){
   karSheet(),yasSheet(),bankaSheet(),tSheet,
   {ad:'Tekrarlayan Giderler',ust:[{baslik:'TEKRARLAYAN GİDER TANIMLARI'},[XA('Her ay tekrar eden gider tanımları. Onaylanan aylar Giderler sayfasında kayıt olarak yer alır.')],[]],freeze:false,kol:[{b:'Gider',w:28},{b:'Tür',w:22},{b:'Kişi',w:20},{b:'Aylık tutar (₺)',w:16},{b:'Ayın günü',w:10},{b:'Başlangıç',w:12},{b:'Bitiş',w:12},{b:'Ödeme',w:12},{b:'Durum',w:12}],satir:(db.tekrar||[]).map(t=>[t.ad,giderAd({gider:t.gider,sgkTur:t.sgkTur}),t.kisi||'',XM(t.tutar),XM(t.gun).v?{v:+t.gun,s:0}:'',t.bas||'',t.bitis||'',t.odeme==='havale'?'Banka':'Kasa',t.aktif===false?'Duraklatıldı':'Aktif'])},
   {ad:'Ürün Listesi',ust:[{baslik:'ÜRÜN LİSTESİ'},[XA('Satış/alış girerken hızlı seçim için kayıtlı ürünler.')],[]],freeze:false,kol:[{b:'Ürün',w:36},{b:'Birim fiyat KDV hariç (₺)',w:22},{b:'KDV %',w:8}],satir:(db.urunler||[]).map(u=>[u.ad,XM(u.fiyat||0),{v:+(u.kdv==null?db.ayar.kdv:u.kdv),s:0}])},
+  ...perTumSheets(),
   {ad:'Notlar',ust:[{baslik:'NOTLAR'},[XA('Programdaki notlar, bağlı olduğu cari ve durumuyla birlikte listelenir.')],[]],freeze:false,kol:nKol,satir:nSat,filtre:1}]));
 }
 async function tumVeriExcel(){
@@ -2944,7 +3149,7 @@ const SGK_TURLERI=['SGK primi (işçi + işveren)','Bağ-Kur primi','İşsizlik 
 const grupAnahtar=k=>k.sgkTur||k.vergiTur||'';
 const giderYontem=k=>hesapOf(k)==='kasa'&&yontemOf(k)==='nakit'?'Kasadan ödendi':YONTEM_KISA[yontemOf(k)];
 const giderOdeme=k=>hesapOf(k)==='kasa'&&(k.odeme||'nakit')==='nakit'?'Kasadan ödendi':odemeEtiket(k);
-const giderAd=k=>k.gider==='sgk'&&k.sgkTur==='Bağ-Kur primi'?'Bağ-Kur Ödemesi':GIDER_AD[giderTuru(k)];
+const giderAd=k=>k.gider==='maas'&&k.maasTur==='mesai'?'Mesai Ücreti':k.gider==='sgk'&&k.sgkTur==='Bağ-Kur primi'?'Bağ-Kur Ödemesi':GIDER_AD[giderTuru(k)];
 function personelListe(){db.personel=db.personel||[];const m={};db.personel.forEach(p=>{m[p.ad]={ad:p.ad,sahip:!!p.sahip}});db.kasa.forEach(k=>{if(k.kisi&&(k.gider==='maas'||k.gider==='sgk')&&!m[k.kisi])m[k.kisi]={ad:k.kisi,sahip:false}});return Object.values(m).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}
 function personelKaydet(ad,sahip){db.personel=db.personel||[];const p=db.personel.find(x=>x.ad===ad);if(p)p.sahip=!!sahip;else db.personel.push({ad,sahip:!!sahip})}
 function personelOzet(L){const o={},al=a=>o[a]||(o[a]={ad:a,maas:0,sgk:0,bagkur:0});
@@ -3133,6 +3338,7 @@ function kayitDuzenle(id){
  const k=db.kasa.find(x=>x.id===id);
  if(k){
   if(k.virman)return virmanEkle(k);
+  if(k.maasTur==='mesai'){toast('Mesai ödemeleri Personel sayfasından yönetilir. Silerseniz ilgili mesai kayıtları tekrar ödenmemiş olur.',5500);return}
   if(k.yon==='cikis'&&(k.gider==='genel'||k.gider==='maas'||k.gider==='sgk'||k.gider==='vergi'))return giderEkle(k.gider,k);
   if(k.odeme)return nakitKartEkle(k.odeme,k);
   return kasaEkle(k.yon,k);
@@ -3421,3 +3627,4 @@ function cikisSor(){
 }
 baslat();
 </script>
+</body></html>
