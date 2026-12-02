@@ -321,7 +321,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.19.0',SURUM_TARIH='26.11.2026';
+const SURUM='1.19.1',SURUM_TARIH='26.11.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -815,8 +815,9 @@ function pOzet(ad,ay){
  pKayit(ad,ay).forEach(r=>{
   if(r.tur==='mesai'){o.saat+=+r.saat||0;o.tutar+=+r.tutar||0;if(pOdendi(r))o.odenen+=+r.tutar||0;else o.kalan+=+r.tutar||0}
   else if(r.tur==='devamsiz')o.dev+=+r.gun||0;else if(r.tur==='izin')o.izin+=+r.gun||0;else if(r.tur==='rapor')o.rapor+=+r.gun||0});
- Object.keys(o).forEach(k=>o[k]=yuvarla(o[k]));return o;
+ o.kesinti=pKes(ad,o.dev);Object.keys(o).forEach(k=>o[k]=yuvarla(o[k]));return o;
 }
+const pKes=(ad,gun)=>{const b=pBilgi(ad);return b.aylik>0?yuvarla((+b.aylik/30)*gun):0};
 const pAylar=()=>{const s=new Set(pListe().map(r=>String(r.tarih).slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));s.add(today().slice(0,7));return [...s].sort().reverse()};
 function pNum(v){return +String(v==null?'':v).replace(',','.')||0}
 function pgPersonel(){
@@ -825,10 +826,10 @@ function pgPersonel(){
  const kart=p=>{
   const o=pOzet(p.ad,ay),h=pOzet(p.ad,''),b=pBilgi(p.ad),yil=pListe().filter(r=>r.kisi===p.ad&&r.tur==='mesai'&&String(r.tarih).slice(0,4)===ay.slice(0,4)).reduce((a,r)=>a+(+r.saat||0),0);
   const st=(l,v,c)=>'<div style="min-width:0"><small style="color:var(--mut);display:block">'+l+'</small><b'+(c?' class="'+c+'"':'')+'>'+v+'</b></div>';
-  return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><b style="font-size:16px;overflow-wrap:anywhere">'+esc(p.ad)+'</b>'+(p.sahip?' <span class="tag">Şirket sahibi</span>':'')+'<br><small style="color:var(--mut)">'+(b.saatlik>0?'Saatlik ücret: <b style="color:var(--tx)">'+fmt(b.saatlik)+'</b>'+((+b.carpan||1)!==1?' × '+sayiS(b.carpan):''):'⚠️ Saatlik ücret girilmemiş')+(b.tel?' · '+esc(b.tel):'')+(b.giris?' · İşe giriş: '+fd(b.giris):'')+'</small></div>'
+  return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><b style="font-size:16px;overflow-wrap:anywhere">'+esc(p.ad)+'</b>'+(p.sahip?' <span class="tag">Şirket sahibi</span>':'')+'<br><small style="color:var(--mut)">'+(b.saatlik>0?'Saatlik ücret: <b style="color:var(--tx)">'+fmt(b.saatlik)+'</b>'+((+b.carpan||1)!==1?' × '+sayiS(b.carpan):''):'⚠️ Saatlik ücret girilmemiş')+(b.aylik>0?' · Aylık maaş: <b style="color:var(--tx)">'+fmt(b.aylik)+'</b> (günlük '+fmt(yuvarla(b.aylik/30))+')':'')+(b.tel?' · '+esc(b.tel):'')+(b.giris?' · İşe giriş: '+fd(b.giris):'')+'</small></div>'
    +'<div style="white-space:nowrap"><button class="btn sm" onclick="puantajForm('+pArg(p.ad)+')">+ Kayıt Gir</button> <button class="btn sm" onclick="perOde('+pArg(p.ad)+')">💸 Ödeme Yap</button> <button class="btn ghost sm" onclick="perDetay('+pArg(p.ad)+')">Detay</button> <button class="btn ghost sm" onclick="personelForm('+pArg(p.ad)+')">✎</button></div></div>'
    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
-   +st('Devamsızlık ('+ayAdiYil(ay)+')',sayiS(o.dev)+' gün',o.dev?'red':'')+st('Ücretli izin',sayiS(o.izin)+' gün')+st('Raporlu',sayiS(o.rapor)+' gün')+st('Mesai saati',sayiS(o.saat)+' sa')+st('Mesai ücreti (bu ay)',fmt(o.tutar),'yel')
+   +st('Devamsızlık ('+ayAdiYil(ay)+')',sayiS(o.dev)+' gün',o.dev?'red':'')+(b.aylik>0?st('Devamsızlık kesintisi',fmt(o.kesinti),o.kesinti?'red':''):'')+st('Ücretli izin',sayiS(o.izin)+' gün')+st('Raporlu',sayiS(o.rapor)+' gün')+st('Mesai saati',sayiS(o.saat)+' sa')+st('Mesai ücreti (bu ay)',fmt(o.tutar),'yel')
    +'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
    +st('Ödenmemiş mesai alacağı (toplam)',fmt(h.kalan),h.kalan>0?'red':'')+st('Bugüne kadar ödenen mesai',fmt(h.odenen),'green')+st('Toplam hak edilen mesai',fmt(h.tutar))+'</div>'
    +(yil>270?'<small style="display:block;margin-top:8px;color:#ff9a3d">⚠️ '+ay.slice(0,4)+' yılında '+sayiS(yil)+' saat fazla mesai yapıldı; İş Kanunu yıllık fazla mesai sınırı 270 saattir.</small>':'')+'</div>';
@@ -845,6 +846,7 @@ function personelForm(ad){
   {name:'ad',label:'Ad Soyad',req:1,value:d?d.ad:''},
   {name:'sahip',label:'Türü',type:'select',value:d&&d.sahip?'1':'0',options:[['0','Çalışan'],['1','Şirket sahibi']]},
   {name:'saatlik',label:'Saatlik ücret (₺) — mesai hesabında kullanılır',type:'number',value:d&&d.saatlik?d.saatlik:''},
+  {name:'aylik',label:'Aylık maaş (₺) — devamsızlık kesintisi hesabında kullanılır (günlük = aylık ÷ 30)',type:'number',value:d&&d.aylik?d.aylik:''},
   {name:'carpan',label:'Mesai çarpanı (normal 1; %50 zamlı için 1,5)',type:'number',value:d&&d.carpan?d.carpan:1},
   {name:'tel',label:'Telefon (isteğe bağlı)',value:d?d.tel||'':''},
   {name:'giris',label:'İşe giriş tarihi (isteğe bağlı)',type:'date',value:d?d.giris||'':''},
@@ -858,7 +860,7 @@ function personelForm(ad){
    db.kasa.forEach(k=>{if(k.kisi===d.ad)k.kisi=yeni});pListe().forEach(r=>{if(r.kisi===d.ad)r.kisi=yeni});(db.tekrar||[]).forEach(t=>{if(t.kisi===d.ad)t.kisi=yeni});
   }else if(!d&&personelListe().some(p=>p.ad===yeni))throw new Error('Bu isimde bir personel zaten var');
   let p=db.personel.find(x=>x.ad===(d?d.ad:yeni));if(!p){p={ad:yeni};db.personel.push(p)}
-  Object.assign(p,{ad:yeni,sahip:o.sahip==='1',saatlik:o.saatlik>0?o.saatlik:0,carpan:car,tel:o.tel||'',giris:o.giris||'',not:o.not||''});
+  Object.assign(p,{ad:yeni,sahip:o.sahip==='1',saatlik:o.saatlik>0?o.saatlik:0,aylik:o.aylik>0?o.aylik:0,carpan:car,tel:o.tel||'',giris:o.giris||'',not:o.not||''});
   save();
  });
 }
@@ -938,7 +940,7 @@ function perDetay(ad,ay){
  m.innerHTML='<div class="box" style="max-width:1000px"><h3>👷 '+esc(ad)+'</h3>'
   +'<p style="color:var(--mut);font-size:12.5px;margin:8px 0">'+(b.saatlik>0?'Saatlik ücret: '+fmt(b.saatlik)+((+b.carpan||1)!==1?' × '+sayiS(b.carpan):''):'Saatlik ücret girilmemiş')+(b.tel?' · '+esc(b.tel):'')+'</p>'
   +'<div class="grid g2" style="margin-bottom:10px"><div class="card stat"><small>Toplam hak edilen mesai</small><b>'+fmt(H.tutar)+'</b></div><div class="card stat"><small>Bugüne kadar ödenen</small><b class="green">'+fmt(H.odenen)+'</b></div><div class="card stat"><small>Ödenmemiş mesai</small><b class="'+(H.kalan>0?'red':'')+'">'+fmt(H.kalan)+'</b></div><div class="card stat"><small>Toplam mesai saati</small><b>'+sayiS(H.saat)+' sa</b></div></div>'
-  +'<h4 style="margin:12px 0 6px">Aylık özet</h4>'+(ozs.length?'<div class="tw"><table><tr><th>Ay</th><th class="r">Devamsız</th><th class="r">İzin</th><th class="r">Rapor</th><th class="r">Mesai saat</th><th class="r">Mesai ücreti</th><th class="r">Ödenen</th><th class="r">Ödenmemiş</th></tr>'+ozs.map(x=>'<tr><td>'+ayAdiYil(x.a)+'</td><td class="r">'+(x.o.dev?'<b class="red">'+sayiS(x.o.dev)+'</b>':'0')+'</td><td class="r">'+sayiS(x.o.izin)+'</td><td class="r">'+sayiS(x.o.rapor)+'</td><td class="r">'+sayiS(x.o.saat)+'</td><td class="r">'+fmt(x.o.tutar)+'</td><td class="r green">'+fmt(x.o.odenen)+'</td><td class="r '+(x.o.kalan>0?'red':'')+'">'+fmt(x.o.kalan)+'</td></tr>').join('')+'</table></div>':'<div class="empty">Henüz kayıt yok.</div>')
+  +'<h4 style="margin:12px 0 6px">Aylık özet</h4>'+(ozs.length?'<div class="tw"><table><tr><th>Ay</th><th class="r">Devamsız</th><th class="r">İzin</th><th class="r">Rapor</th><th class="r">Kesinti</th><th class="r">Mesai saat</th><th class="r">Mesai ücreti</th><th class="r">Ödenen</th><th class="r">Ödenmemiş</th></tr>'+ozs.map(x=>'<tr><td>'+ayAdiYil(x.a)+'</td><td class="r">'+(x.o.dev?'<b class="red">'+sayiS(x.o.dev)+'</b>':'0')+'</td><td class="r">'+sayiS(x.o.izin)+'</td><td class="r">'+sayiS(x.o.rapor)+'</td><td class="r">'+(x.o.kesinti?'<span class="red">'+fmt(x.o.kesinti)+'</span>':'-')+'</td><td class="r">'+sayiS(x.o.saat)+'</td><td class="r">'+fmt(x.o.tutar)+'</td><td class="r green">'+fmt(x.o.odenen)+'</td><td class="r '+(x.o.kalan>0?'red':'')+'">'+fmt(x.o.kalan)+'</td></tr>').join('')+'</table></div>':'<div class="empty">Henüz kayıt yok.</div>')
   +'<h4 style="margin:14px 0 6px">Günlük kayıtlar</h4><select id="pd_ay" style="margin-bottom:8px;max-width:240px">'+aylar.map(a=>'<option value="'+a+'"'+(a===ay?' selected':'')+'>'+ayAdiYil(a)+'</option>').join('')+'</select>'
   +(L.length?'<div class="tw"><table><tr><th>Tarih</th><th>Tür</th><th class="r">Saat / Gün</th><th class="r">Tutar</th><th>Durum</th><th></th></tr>'+L.map(sat).join('')+'</table></div>':'<div class="empty">Bu ayda kayıt yok.</div>')
   +'<h4 style="margin:14px 0 6px">Yapılan mesai ödemeleri</h4>'+(ode.length?'<div class="tw"><table><tr><th>Tarih</th><th>Nasıl ödendi</th><th>Açıklama</th><th class="r">Tutar</th></tr>'+ode.map(k=>'<tr><td>'+fd(k.tarih)+'</td><td>'+esc(giderOdeme(k))+'</td><td>'+esc(k.aciklama||'')+'</td><td class="r"><b class="red">'+fmt(k.tutar)+'</b></td></tr>').join('')+'</table></div>':'<div class="empty">Henüz mesai ödemesi yapılmadı.</div>')
@@ -949,10 +951,10 @@ function perDetay(ad,ay){
 function perSheets(ay){
  const P=personelListe(),F=(f,s,v)=>({f,s,v}),N=v=>({v:+v||0,s:0}),sheets=[];
  const ozet=[],r0=6;
- P.forEach((p,i)=>{const o=pOzet(p.ad,ay),h=pOzet(p.ad,''),b=pBilgi(p.ad);ozet.push([p.ad,b.saatlik>0?XM(b.saatlik):'',N(o.dev),N(o.izin),N(o.rapor),N(o.saat),XM(o.tutar),XM(h.odenen),XM(h.kalan)])});
+ P.forEach((p,i)=>{const o=pOzet(p.ad,ay),h=pOzet(p.ad,''),b=pBilgi(p.ad);ozet.push([p.ad,b.saatlik>0?XM(b.saatlik):'',N(o.dev),N(o.izin),N(o.rapor),N(o.saat),XM(o.tutar),XM(h.odenen),XM(h.kalan),b.aylik>0?XM(b.aylik):'',XM(o.kesinti)])});
  const n=P.length,tp=(c)=>P.reduce((a,p)=>a+({C:pOzet(p.ad,ay).dev,D:pOzet(p.ad,ay).izin,E:pOzet(p.ad,ay).rapor,F:pOzet(p.ad,ay).saat,G:pOzet(p.ad,ay).tutar,H:pOzet(p.ad,'').odenen,I:pOzet(p.ad,'').kalan}[c]),0);
- if(n)ozet.push([XT('TOPLAM'),'',...['C','D','E','F'].map(c=>F('SUM('+c+r0+':'+c+(r0+n-1)+')',c==='F'?7:7,yuvarla(tp(c)))),...['G','H','I'].map(c=>F('SUM('+c+r0+':'+c+(r0+n-1)+')',5,yuvarla(tp(c))))]);
- sheets.push({ad:'Personel Özeti',ust:[{baslik:'PERSONEL TAKİP — '+ayAdiYil(ay).toLocaleUpperCase('tr')+' — '+(db.ayar.firma||'Firma')},[XA('Devamsızlık, izin, rapor (gün) ve mesai (saat / ücret) seçili aya aittir. Ödenen / ödenmemiş mesai bugüne kadarki toplamdır. Hazırlanma: '+fd(today()))],[],[]],freeze:false,kol:[{b:'Personel',w:26},{b:'Saatlik ücret (₺)',w:16},{b:'Devamsız (gün)',w:14},{b:'Ücretli izin (gün)',w:15},{b:'Raporlu (gün)',w:14},{b:'Mesai (saat)',w:13},{b:'Mesai ücreti — ay (₺)',w:20},{b:'Bugüne kadar ödenen mesai (₺)',w:26},{b:'Ödenmemiş mesai (₺)',w:20}],satir:ozet});
+ if(n)ozet.push([XT('TOPLAM'),'',...['C','D','E','F'].map(c=>F('SUM('+c+r0+':'+c+(r0+n-1)+')',c==='F'?7:7,yuvarla(tp(c)))),...['G','H','I'].map(c=>F('SUM('+c+r0+':'+c+(r0+n-1)+')',5,yuvarla(tp(c)))),'',F('SUM(K'+r0+':K'+(r0+n-1)+')',5,yuvarla(P.reduce((a,p)=>a+pOzet(p.ad,ay).kesinti,0)))]);
+ sheets.push({ad:'Personel Özeti',ust:[{baslik:'PERSONEL TAKİP — '+ayAdiYil(ay).toLocaleUpperCase('tr')+' — '+(db.ayar.firma||'Firma')},[XA('Devamsızlık, izin, rapor (gün) ve mesai (saat / ücret) seçili aya aittir. Ödenen / ödenmemiş mesai bugüne kadarki toplamdır. Hazırlanma: '+fd(today()))],[],[]],freeze:false,kol:[{b:'Personel',w:26},{b:'Saatlik ücret (₺)',w:16},{b:'Devamsız (gün)',w:14},{b:'Ücretli izin (gün)',w:15},{b:'Raporlu (gün)',w:14},{b:'Mesai (saat)',w:13},{b:'Mesai ücreti — ay (₺)',w:20},{b:'Bugüne kadar ödenen mesai (₺)',w:26},{b:'Ödenmemiş mesai (₺)',w:20},{b:'Aylık maaş (₺)',w:15},{b:'Devamsızlık kesintisi — ay (₺)',w:24}],satir:ozet});
  const gun=[];pListe().filter(r=>String(r.tarih).slice(0,7)===ay).sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||a.kisi.localeCompare(b.kisi,'tr')).forEach(r=>{
   const k=r.tur==='mesai'&&pOdendi(r)?db.kasa.find(x=>x.id===r.kasaId):null;
   gun.push([XD(r.tarih),r.kisi,PTUR[r.tur],r.tur==='mesai'?N(r.saat):'',r.tur!=='mesai'?N(r.gun):'',r.tur==='mesai'?XM(r.ucret):'',r.tur==='mesai'?N(r.carpan):'',r.tur==='mesai'?XM(r.tutar):'',r.tur==='mesai'?(k?'Ödendi — '+giderOdeme(k)+' ('+fd(k.tarih)+')':'Ödenmedi'):'',r.not||''])});
@@ -965,8 +967,8 @@ function perSheets(ay){
 }
 function perTumSheets(){
  const R=pListe().slice().sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih))||a.kisi.localeCompare(b.kisi,'tr')).map(r=>{const k=r.tur==='mesai'&&pOdendi(r)?db.kasa.find(x=>x.id===r.kasaId):null;return [XD(r.tarih),r.kisi,PTUR[r.tur],r.tur==='mesai'?{v:r.saat,s:0}:'',r.tur!=='mesai'?{v:r.gun,s:0}:'',r.tur==='mesai'?XM(r.ucret):'',r.tur==='mesai'?{v:r.carpan,s:0}:'',r.tur==='mesai'?XM(r.tutar):'',r.tur==='mesai'?(k?'Ödendi — '+giderOdeme(k)+' ('+fd(k.tarih)+')':'Ödenmedi'):'',r.not||'']});
- const P=personelListe().map(p=>{const h=pOzet(p.ad,''),b=pBilgi(p.ad);return [p.ad,p.sahip?'Şirket sahibi':'Çalışan',b.saatlik>0?XM(b.saatlik):'',{v:+b.carpan||1,s:0},b.tel||'',b.giris?XD(b.giris):'',{v:h.dev,s:0},{v:h.izin,s:0},{v:h.rapor,s:0},{v:h.saat,s:0},XM(h.tutar),XM(h.odenen),XM(h.kalan)]});
- return [{ad:'Personel Takip',ust:[{baslik:'PERSONEL BİLGİLERİ VE TOPLAMLAR (tüm zamanlar)'},[XA('Saatlik ücret, devamsızlık / izin / rapor günleri, mesai saat ve ücret toplamları.')],[]],freeze:false,kol:[{b:'Personel',w:24},{b:'Türü',w:14},{b:'Saatlik ücret (₺)',w:16},{b:'Çarpan',w:9},{b:'Telefon',w:16},{b:'İşe giriş',w:12},{b:'Devamsız (gün)',w:14},{b:'Ücretli izin (gün)',w:15},{b:'Raporlu (gün)',w:14},{b:'Mesai (saat)',w:12},{b:'Hak edilen mesai (₺)',w:20},{b:'Ödenen mesai (₺)',w:18},{b:'Ödenmemiş mesai (₺)',w:20}],satir:P},
+ const P=personelListe().map(p=>{const h=pOzet(p.ad,''),b=pBilgi(p.ad);return [p.ad,p.sahip?'Şirket sahibi':'Çalışan',b.saatlik>0?XM(b.saatlik):'',{v:+b.carpan||1,s:0},b.aylik>0?XM(b.aylik):'',b.tel||'',b.giris?XD(b.giris):'',{v:h.dev,s:0},{v:h.izin,s:0},{v:h.rapor,s:0},{v:h.saat,s:0},XM(h.tutar),XM(h.odenen),XM(h.kalan)]});
+ return [{ad:'Personel Takip',ust:[{baslik:'PERSONEL BİLGİLERİ VE TOPLAMLAR (tüm zamanlar)'},[XA('Saatlik ücret, devamsızlık / izin / rapor günleri, mesai saat ve ücret toplamları.')],[]],freeze:false,kol:[{b:'Personel',w:24},{b:'Türü',w:14},{b:'Saatlik ücret (₺)',w:16},{b:'Çarpan',w:9},{b:'Aylık maaş (₺)',w:15},{b:'Telefon',w:16},{b:'İşe giriş',w:12},{b:'Devamsız (gün)',w:14},{b:'Ücretli izin (gün)',w:15},{b:'Raporlu (gün)',w:14},{b:'Mesai (saat)',w:12},{b:'Hak edilen mesai (₺)',w:20},{b:'Ödenen mesai (₺)',w:18},{b:'Ödenmemiş mesai (₺)',w:20}],satir:P},
   {ad:'Puantaj Kayıtları',ust:[{baslik:'PUANTAJ KAYITLARI (devamsızlık, izin, rapor, mesai)'},[XA('Tüm günlük kayıtlar.')],[]],freeze:false,kol:[{b:'Tarih',w:12},{b:'Personel',w:24},{b:'Tür',w:16},{b:'Mesai (saat)',w:12},{b:'Gün',w:8},{b:'Saatlik ücret (₺)',w:15},{b:'Çarpan',w:9},{b:'Mesai ücreti (₺)',w:16},{b:'Durum / nasıl ödendi',w:36},{b:'Not',w:24}],satir:R}];
 }
 async function perPdf(ay){
@@ -976,14 +978,14 @@ async function perPdf(ay){
  let y=0;
  const baslik=ilk=>{P.yeni();P.kutu(0,0,210,3,OR);if(ilk){let fy=15;if(LG){const lw=40,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6}P.yaz(L,fy,firma,{f:'B',boyut:12});P.yaz(Rr,16,'PERSONEL TAKİP RAPORU',{f:'B',boyut:14,hiza:'sag'});P.yaz(Rr,22,ayAdiYil(ay)+' · Düzenleme: '+fd(today()),{boyut:9,renk:MUT,hiza:'sag'});y=fy+10}else y=14};
  baslik(true);
- const cols=[[L+1,'Personel','sol'],[88,'Devamsız','sag'],[108,'İzin','sag'],[124,'Rapor','sag'],[142,'Mesai (sa)','sag'],[170,'Mesai ücreti','sag'],[Rr-1,'Ödenmemiş','sag']];
+ const cols=[[L+1,'Personel','sol'],[84,'Devamsız','sag'],[100,'İzin','sag'],[114,'Rapor','sag'],[136,'Kesinti','sag'],[158,'Mesai (sa)','sag'],[176,'Mesai ücr.','sag'],[Rr-1,'Ödenmemiş','sag']];
  P.kutu(L,y,Rr-L,7,DARK);cols.forEach(c=>P.yaz(c[0],y+4.8,c[1],{f:'B',boyut:8,renk:YEL,hiza:c[2]==='sag'?'sag':undefined}));y+=7;
- const PL=personelListe();let T={dev:0,izin:0,rapor:0,saat:0,tutar:0,kalan:0};
+ const PL=personelListe();let T={dev:0,izin:0,rapor:0,saat:0,tutar:0,kalan:0,kes:0};
  PL.forEach((p,i)=>{if(y+7>PH-20){baslik(false)}const o=pOzet(p.ad,ay),h=pOzet(p.ad,'');if(i%2)P.kutu(L,y,Rr-L,6.5,[250,250,250]);
-  P.yaz(L+1,y+4.4,P.sar(p.ad,'R',8.5,70)[0]||'',{boyut:8.5});P.yaz(88,y+4.4,sayiS(o.dev),{boyut:8.5,hiza:'sag'});P.yaz(108,y+4.4,sayiS(o.izin),{boyut:8.5,hiza:'sag'});P.yaz(124,y+4.4,sayiS(o.rapor),{boyut:8.5,hiza:'sag'});P.yaz(142,y+4.4,sayiS(o.saat),{boyut:8.5,hiza:'sag'});P.yaz(170,y+4.4,'₺'+pn(o.tutar),{boyut:8.5,hiza:'sag'});P.yaz(Rr-1,y+4.4,'₺'+pn(h.kalan),{f:'B',boyut:8.5,hiza:'sag'});
-  y+=6.5;P.cizgi(L,y,Rr,y,[232,232,232],0.15);T.dev+=o.dev;T.izin+=o.izin;T.rapor+=o.rapor;T.saat+=o.saat;T.tutar+=o.tutar;T.kalan+=h.kalan});
- if(PL.length){y+=1.5;P.kutu(L,y,Rr-L,8,[255,243,222]);P.yaz(L+2,y+5.6,'TOPLAM',{f:'B',boyut:9.5});[[88,T.dev],[108,T.izin],[124,T.rapor],[142,T.saat]].forEach(c=>P.yaz(c[0],y+5.6,sayiS(c[1]),{f:'B',boyut:9,hiza:'sag'}));P.yaz(170,y+5.6,'₺'+pn(yuvarla(T.tutar)),{f:'B',boyut:9,hiza:'sag'});P.yaz(Rr-1,y+5.6,'₺'+pn(yuvarla(T.kalan)),{f:'B',boyut:9,hiza:'sag'});y+=12}
- P.yaz(L,y+3,'Devamsız / izin / rapor: gün · Mesai: saat ve seçili ay ücreti · Ödenmemiş: bugüne kadarki ödenmemiş toplam mesai ücreti',{boyut:7.5,renk:MUT});y+=9;
+  P.yaz(L+1,y+4.4,P.sar(p.ad,'R',8.5,70)[0]||'',{boyut:8.5});P.yaz(84,y+4.4,sayiS(o.dev),{boyut:8.5,hiza:'sag'});P.yaz(100,y+4.4,sayiS(o.izin),{boyut:8.5,hiza:'sag'});P.yaz(114,y+4.4,sayiS(o.rapor),{boyut:8.5,hiza:'sag'});P.yaz(136,y+4.4,o.kesinti?'₺'+pn(o.kesinti):'-',{boyut:8.5,hiza:'sag'});P.yaz(158,y+4.4,sayiS(o.saat),{boyut:8.5,hiza:'sag'});P.yaz(176,y+4.4,'₺'+pn(o.tutar),{boyut:8.5,hiza:'sag'});P.yaz(Rr-1,y+4.4,'₺'+pn(h.kalan),{f:'B',boyut:8.5,hiza:'sag'});
+  y+=6.5;P.cizgi(L,y,Rr,y,[232,232,232],0.15);T.dev+=o.dev;T.izin+=o.izin;T.rapor+=o.rapor;T.saat+=o.saat;T.tutar+=o.tutar;T.kalan+=h.kalan;T.kes+=o.kesinti});
+ if(PL.length){y+=1.5;P.kutu(L,y,Rr-L,8,[255,243,222]);P.yaz(L+2,y+5.6,'TOPLAM',{f:'B',boyut:9.5});[[84,T.dev],[100,T.izin],[114,T.rapor],[158,T.saat]].forEach(c=>P.yaz(c[0],y+5.6,sayiS(c[1]),{f:'B',boyut:9,hiza:'sag'}));P.yaz(136,y+5.6,T.kes?'₺'+pn(yuvarla(T.kes)):'-',{f:'B',boyut:9,hiza:'sag'});P.yaz(176,y+5.6,'₺'+pn(yuvarla(T.tutar)),{f:'B',boyut:9,hiza:'sag'});P.yaz(Rr-1,y+5.6,'₺'+pn(yuvarla(T.kalan)),{f:'B',boyut:9,hiza:'sag'});y+=12}
+ P.yaz(L,y+3,'Devamsız / izin / rapor: gün · Kesinti: aylık maaş ÷ 30 × devamsız gün · Mesai: saat ve seçili ay ücreti · Ödenmemiş: bugüne kadarki ödenmemiş toplam mesai ücreti',{boyut:7.5,renk:MUT});y+=9;
  PL.forEach(p=>{const R=pKayit(p.ad,ay).sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih)));if(!R.length)return;
   if(y+16>PH-20)baslik(false);
   P.yaz(L,y+4,p.ad,{f:'B',boyut:10});y+=7;
@@ -1836,10 +1838,10 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
   const o=[];
   if(maas||vergi)Object.keys(kisi).sort((a,b)=>a.localeCompare(b,'tr')).forEach(a=>o.push([a,'₺'+pn(kisi[a])]));
   ozetKutusu(o,[maas?'TOPLAM MAAŞ':sgk?'TOPLAM SGK PRİM':'TOPLAM','₺'+pn(top),RED]);
-  if(maas||sgk){const O=personelOzet(db.kasa.filter(k=>k.yon==='cikis'&&!k.virman&&(k.gider==='maas'||k.gider==='sgk')&&donemde({t:k.tarih}))),sm=f=>yuvarla(O.reduce((a,p)=>a+p[f],0)),m1=sm('maas'),s1=sm('sgk'),b1=sm('bagkur');
-   const pr=[['— Personel bazında maaş + prim —','']];O.forEach(p=>{pr.push([p.ad,'']);if(p.maas)pr.push(['   Maaş','₺'+pn(p.maas)]);if(p.sgk)pr.push(['   SGK primi','₺'+pn(p.sgk)]);if(p.bagkur)pr.push(['   Bağ-Kur primi','₺'+pn(p.bagkur)]);pr.push(['   Maaş + prim toplamı','₺'+pn(p.top),RED])});
+  if(maas||sgk){const O=personelOzet(db.kasa.filter(k=>k.yon==='cikis'&&!k.virman&&(k.gider==='maas'||k.gider==='sgk')&&donemde({t:k.tarih}))),sm=f=>yuvarla(O.reduce((a,p)=>a+p[f],0)),m1=sm('maas'),me1=sm('mesai'),s1=sm('sgk'),b1=sm('bagkur');
+   const pr=[['— Personel bazında maaş + mesai + prim —','']];O.forEach(p=>{pr.push([p.ad,'']);if(p.maas)pr.push(['   Maaş','₺'+pn(p.maas)]);if(p.mesai)pr.push(['   Mesai ücreti','₺'+pn(p.mesai)]);if(p.sgk)pr.push(['   SGK primi','₺'+pn(p.sgk)]);if(p.bagkur)pr.push(['   Bağ-Kur primi','₺'+pn(p.bagkur)]);pr.push(['   Maaş + mesai + prim toplamı','₺'+pn(p.top),RED])});
    ozetKutusu(pr);
-   ozetKutusu([['Toplam maaş','₺'+pn(m1)],['SGK primi (Bağ-Kur hariç)','₺'+pn(s1)],['Bağ-Kur primi','₺'+pn(b1)]],['MAAŞ + SGK + BAĞ-KUR TOPLAMI','₺'+pn(yuvarla(m1+s1+b1)),RED])}
+   ozetKutusu([['Toplam maaş','₺'+pn(m1)],['Toplam mesai ücreti','₺'+pn(me1)],['SGK primi (Bağ-Kur hariç)','₺'+pn(s1)],['Bağ-Kur primi','₺'+pn(b1)]],['MAAŞ + MESAİ + SGK + BAĞ-KUR TOPLAMI','₺'+pn(yuvarla(m1+me1+s1+b1)),RED])}
  }
  /* ---- genel özet ---- */
  function ozetBolum(){
@@ -2058,10 +2060,10 @@ function hazineXlsx(bolumler,bas,bit){
   sat.push([XT('TOPLAM'),'','','','','','',XMK(top)]);
   const ks=Object.keys(kisi).sort((a,c)=>a.localeCompare(c,'tr'));
   if(ks.length){sat.push({baslik:(tur==='maas'?'PERSONEL':tur==='sgk'?'PRİM TÜRÜ':'VERGİ TÜRÜ')+' BAZINDA TOPLAM'});ks.forEach(a=>sat.push([XB(a),'','','','','','',XM(kisi[a])]))}
-  if(tur==='maas'||tur==='sgk'){const O=personelOzet(db.kasa.filter(k=>k.yon==='cikis'&&!k.virman&&(k.gider==='maas'||k.gider==='sgk')&&donemde({t:k.tarih}))),sm=f=>yuvarla(O.reduce((a,p)=>a+p[f],0)),m1=sm('maas'),s1=sm('sgk'),b1=sm('bagkur');
-   sat.push({baslik:'PERSONEL BAZINDA MAAŞ + PRİM'});
-   O.forEach(p=>{const e=(l,v)=>sat.push([XB(p.ad+' — '+l),'','','','','','',XM(v)]);if(p.maas)e('Maaş',p.maas);if(p.sgk)e('SGK primi',p.sgk);if(p.bagkur)e('Bağ-Kur primi',p.bagkur);sat.push([XT(p.ad+' — Maaş + prim toplamı'),'','','','','','',XMK(p.top)])});
-   sat.push({baslik:'MAAŞ + SGK + BAĞ-KUR TOPLAMI'});sat.push([XB('Toplam maaş'),'','','','','','',XM(m1)]);sat.push([XB('SGK primi (Bağ-Kur hariç)'),'','','','','','',XM(s1)]);sat.push([XB('Bağ-Kur primi'),'','','','','','',XM(b1)]);sat.push([XT('MAAŞ + SGK + BAĞ-KUR TOPLAMI'),'','','','','','',XMK(yuvarla(m1+s1+b1))])}
+  if(tur==='maas'||tur==='sgk'){const O=personelOzet(db.kasa.filter(k=>k.yon==='cikis'&&!k.virman&&(k.gider==='maas'||k.gider==='sgk')&&donemde({t:k.tarih}))),sm=f=>yuvarla(O.reduce((a,p)=>a+p[f],0)),m1=sm('maas'),me1=sm('mesai'),s1=sm('sgk'),b1=sm('bagkur');
+   sat.push({baslik:'PERSONEL BAZINDA MAAŞ + MESAİ + PRİM'});
+   O.forEach(p=>{const e=(l,v)=>sat.push([XB(p.ad+' — '+l),'','','','','','',XM(v)]);if(p.maas)e('Maaş',p.maas);if(p.mesai)e('Mesai ücreti',p.mesai);if(p.sgk)e('SGK primi',p.sgk);if(p.bagkur)e('Bağ-Kur primi',p.bagkur);sat.push([XT(p.ad+' — Maaş + mesai + prim toplamı'),'','','','','','',XMK(p.top)])});
+   sat.push({baslik:'MAAŞ + MESAİ + SGK + BAĞ-KUR TOPLAMI'});sat.push([XB('Toplam maaş'),'','','','','','',XM(m1)]);sat.push([XB('Toplam mesai ücreti'),'','','','','','',XM(me1)]);sat.push([XB('SGK primi (Bağ-Kur hariç)'),'','','','','','',XM(s1)]);sat.push([XB('Bağ-Kur primi'),'','','','','','',XM(b1)]);sat.push([XT('MAAŞ + MESAİ + SGK + BAĞ-KUR TOPLAMI'),'','','','','','',XMK(yuvarla(m1+me1+s1+b1))])}
   return{ad,kol:[{b:'Tarih',w:12},{b:ek,w:24},{b:'Açıklama / dönem',w:34},{b:'Hesap',w:12},{b:'Yöntem',w:13},{b:'Kart / Banka',w:16},{b:'Taksit',w:9},{b:'Tutar (₺)',w:14}],satir:sat};
  }
  function ozetS(){
@@ -2357,12 +2359,13 @@ function tumVeriXlsx(){
   Object.keys(kisi).sort((a,b)=>a.localeCompare(b,'tr')).forEach(a=>gSat.push(['','',XB('   '+(tur==='Maaş'?'Personel: ':tur==='SGK'?'Prim türü: ':'Vergi türü: ')+a),'','','',F('SUMIFS('+rg('G')+','+rg('C')+',"'+a.replace(/"/g,'""')+'")',2,r2(kisi[a]))]));
   if(tur==='SGK'){const bk='Bağ-Kur primi',q=a=>'"'+a.replace(/"/g,'""')+'"',ad2=new Set();gd.forEach(k=>{if(k.kisi&&(gTur(k)==='Maaş'||gTur(k)==='SGK'))ad2.add(k.kisi)});
    const top2=(f)=>r2(gd.filter(f).reduce((a,k)=>a+k.tutar,0));
-   if(ad2.size||L.some(k=>!k.kisi)){gSat.push({baslik:'PERSONEL BAZINDA MAAŞ + PRİM'});
-    const grup=(a,etiket,mf,sf,bf)=>{const mv=top2(mf),sv=top2(sf),bv=top2(bf);
-     gSat.push(['','',XB('   '+etiket+' — Maaş'),'','','',mRg?F('SUMIFS('+mRg('G')+','+mRg('C')+','+q(a)+')',2,mv):XM(mv)]);
+   if(ad2.size||L.some(k=>!k.kisi)){gSat.push({baslik:'PERSONEL BAZINDA MAAŞ + MESAİ + PRİM'});
+    const grup=(a,etiket,mf,sf,bf)=>{const mt=top2(mf),mev=top2(k=>mf(k)&&k.maasTur==='mesai'),mv=r2(mt-mev),sv=top2(sf),bv=top2(bf);
+     gSat.push(['','',XB('   '+etiket+' — Maaş'),'','','',mRg?F('SUMIFS('+mRg('G')+','+mRg('C')+','+q(a)+')-SUMIFS('+mRg('G')+','+mRg('C')+','+q(a)+','+mRg('D')+',"Mesai ücreti*")',2,mv):XM(mv)]);
+     gSat.push(['','',XB('   '+etiket+' — Mesai ücreti'),'','','',mRg?F('SUMIFS('+mRg('G')+','+mRg('C')+','+q(a)+','+mRg('D')+',"Mesai ücreti*")',2,mev):XM(mev)]);
      gSat.push(['','',XB('   '+etiket+' — SGK primi'),'','','',F('SUMIFS('+rg('G')+','+rg('H')+','+q(a)+','+rg('C')+',"<>'+bk+'")',2,sv)]);
      gSat.push(['','',XB('   '+etiket+' — Bağ-Kur primi'),'','','',F('SUMIFS('+rg('G')+','+rg('H')+','+q(a)+','+rg('C')+',"'+bk+'")',2,bv)]);
-     const n=gCH+gSat.length;gSat.push(['','',XT('   '+etiket+' — Maaş + prim toplamı'),'','','',F('SUM(G'+(n-3)+':G'+(n-1)+')',5,r2(mv+sv+bv))])};
+     const n=gCH+gSat.length;gSat.push(['','',XT('   '+etiket+' — Maaş + mesai + prim toplamı'),'','','',F('SUM(G'+(n-4)+':G'+(n-1)+')',5,r2(mv+mev+sv+bv))])};
     [...ad2].sort((a,b)=>a.localeCompare(b,'tr')).forEach(a=>grup(a,a,k=>gTur(k)==='Maaş'&&k.kisi===a,k=>gTur(k)==='SGK'&&k.kisi===a&&k.sgkTur!==bk,k=>gTur(k)==='SGK'&&k.kisi===a&&k.sgkTur===bk));
     if(L.some(k=>!k.kisi)){const sv=top2(k=>gTur(k)==='SGK'&&!k.kisi&&k.sgkTur!==bk),bv=top2(k=>gTur(k)==='SGK'&&!k.kisi&&k.sgkTur===bk);
      gSat.push(['','',XB('   (personel belirtilmemiş) — SGK primi'),'','','',F('SUMIFS('+rg('G')+','+rg('H')+',"",'+rg('C')+',"<>'+bk+'")',2,sv)]);
@@ -3152,9 +3155,9 @@ const giderOdeme=k=>hesapOf(k)==='kasa'&&(k.odeme||'nakit')==='nakit'?'Kasadan �
 const giderAd=k=>k.gider==='maas'&&k.maasTur==='mesai'?'Mesai Ücreti':k.gider==='sgk'&&k.sgkTur==='Bağ-Kur primi'?'Bağ-Kur Ödemesi':GIDER_AD[giderTuru(k)];
 function personelListe(){db.personel=db.personel||[];const m={};db.personel.forEach(p=>{m[p.ad]={ad:p.ad,sahip:!!p.sahip}});db.kasa.forEach(k=>{if(k.kisi&&(k.gider==='maas'||k.gider==='sgk')&&!m[k.kisi])m[k.kisi]={ad:k.kisi,sahip:false}});return Object.values(m).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}
 function personelKaydet(ad,sahip){db.personel=db.personel||[];const p=db.personel.find(x=>x.ad===ad);if(p)p.sahip=!!sahip;else db.personel.push({ad,sahip:!!sahip})}
-function personelOzet(L){const o={},al=a=>o[a]||(o[a]={ad:a,maas:0,sgk:0,bagkur:0});
- L.forEach(k=>{const a=k.kisi||'(personel belirtilmemiş)',t=k.gider;if(t==='maas')al(a).maas+=k.tutar;else if(t==='sgk'){if(k.sgkTur==='Bağ-Kur primi')al(a).bagkur+=k.tutar;else al(a).sgk+=k.tutar}});
- return Object.values(o).map(x=>({ad:x.ad,maas:yuvarla(x.maas),sgk:yuvarla(x.sgk),bagkur:yuvarla(x.bagkur),top:yuvarla(x.maas+x.sgk+x.bagkur)})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}
+function personelOzet(L){const o={},al=a=>o[a]||(o[a]={ad:a,maas:0,mesai:0,sgk:0,bagkur:0});
+ L.forEach(k=>{const a=k.kisi||'(personel belirtilmemiş)',t=k.gider;if(t==='maas'){if(k.maasTur==='mesai')al(a).mesai+=k.tutar;else al(a).maas+=k.tutar}else if(t==='sgk'){if(k.sgkTur==='Bağ-Kur primi')al(a).bagkur+=k.tutar;else al(a).sgk+=k.tutar}});
+ return Object.values(o).map(x=>({ad:x.ad,maas:yuvarla(x.maas),mesai:yuvarla(x.mesai),sgk:yuvarla(x.sgk),bagkur:yuvarla(x.bagkur),top:yuvarla(x.maas+x.mesai+x.sgk+x.bagkur)})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}
 function kisiAlanlari(d,tur){const P=personelListe(),cur=d&&d.kisi||'',var_=P.some(p=>p.ad===cur),sah=(P.find(p=>p.ad===cur)||{}).sahip;
  return [{name:'kisiSec',label:tur==='maas'?'Personel (listeden seçin)':'Personel (listeden seçin; firma geneli ise boş bırakın)',type:'select',value:var_?cur:'',options:[['',tur==='maas'?'— Yeni personel (aşağıya yazın) —':'— Seçilmedi / yeni kişi —'],...P.map(p=>[p.ad,p.ad+(p.sahip?' (Şirket sahibi)':'')])]},
   {name:'kisi',label:'Yeni kişi adı (listede yoksa yazın)',value:!var_?cur:''},
@@ -3207,7 +3210,7 @@ function giderBolum(){
  let kisi='';
  const PL=tum.filter(k=>(giderAy==='hepsi'||String(k.tarih).slice(0,7)===giderAy)&&(k.gider==='maas'||k.gider==='sgk'));
  const personelKart=()=>{const O=personelOzet(PL);if(!O.length)return '';const sat=(l,v,b)=>`<div style="display:flex;justify-content:space-between;padding:2px 0;${b?'font-weight:700':'color:var(--mut);font-size:13px'}"><span>${l}</span><span class="${b?'red':''}">${fmt(v)}</span></div>`,sm=f=>yuvarla(O.reduce((a,p)=>a+p[f],0));
-  return `<div class="card" style="margin-bottom:10px"><small style="color:var(--mut)">Personel bazında maaş + prim</small>${O.map(p=>`<div style="border-top:1px solid var(--line);margin-top:7px;padding-top:6px"><b>${esc(p.ad)}</b>${p.maas?sat('Maaş',p.maas):''}${p.sgk?sat('SGK primi',p.sgk):''}${p.bagkur?sat('Bağ-Kur primi',p.bagkur):''}${sat('Maaş + prim toplamı',p.top,1)}</div>`).join('')}<div style="border-top:2px solid var(--line);margin-top:8px;padding-top:6px">${sat('Toplam maaş',sm('maas'))}${sat('SGK primi (Bağ-Kur hariç)',sm('sgk'))}${sat('Bağ-Kur primi',sm('bagkur'))}${sat('MAAŞ + SGK + BAĞ-KUR TOPLAMI',yuvarla(sm('maas')+sm('sgk')+sm('bagkur')),1)}</div></div>`};
+  return `<div class="card" style="margin-bottom:10px"><small style="color:var(--mut)">Personel bazında maaş + mesai + prim</small>${O.map(p=>`<div style="border-top:1px solid var(--line);margin-top:7px;padding-top:6px"><b>${esc(p.ad)}</b>${p.maas?sat('Maaş',p.maas):''}${p.mesai?sat('Mesai ücreti',p.mesai):''}${p.sgk?sat('SGK primi',p.sgk):''}${p.bagkur?sat('Bağ-Kur primi',p.bagkur):''}${sat('Maaş + mesai + prim toplamı',p.top,1)}</div>`).join('')}<div style="border-top:2px solid var(--line);margin-top:8px;padding-top:6px">${sat('Toplam maaş',sm('maas'))}${sat('Toplam mesai ücreti',sm('mesai'))}${sat('SGK primi (Bağ-Kur hariç)',sm('sgk'))}${sat('Bağ-Kur primi',sm('bagkur'))}${sat('MAAŞ + MESAİ + SGK + BAĞ-KUR TOPLAMI',yuvarla(sm('maas')+sm('mesai')+sm('sgk')+sm('bagkur')),1)}</div></div>`};
  if((giderTur==='maas'||giderTur==='sgk')&&L.length)kisi=personelKart();
  if((giderTur==='vergi'||giderTur==='sgk')&&L.length){const p={};L.forEach(k=>{const n=(giderTur==='sgk'?k.sgkTur:k.vergiTur)||(giderTur==='sgk'?'Diğer SGK ödemesi':'Diğer vergi');p[n]=(p[n]||0)+k.tutar});
   kisi+=`<div class="card" style="margin-bottom:10px"><small style="color:var(--mut)">${giderTur==='sgk'?'Prim türü':'Vergi türü'} bazında</small>${Object.entries(p).sort((a,b)=>b[1]-a[1]).map(([n,t])=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);margin-top:5px"><span>${esc(n)}</span><b class="red">${fmt(t)}</b></div>`).join('')}</div>`}
