@@ -14,6 +14,7 @@ nav{flex-wrap:wrap}nav a.ek{display:none}nav.acik a.ek{display:flex;order:-1;fle
 main{max-width:1560px;margin:0 auto;padding:16px}
 @media(min-width:900px){
  nav{flex-wrap:nowrap}nav a.ek{display:flex}nav a.menubtn{display:none}
+ .panellogo{display:none!important}
  body{padding-bottom:0;padding-left:210px}
  nav{top:0;bottom:auto;width:210px;right:auto;height:100vh;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:18px 10px}
  nav .logo{display:block;margin:4px 10px 22px;font-size:22px}
@@ -321,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.19.8',SURUM_TARIH='03.12.2026';
+const SURUM='1.19.9',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
