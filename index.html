@@ -321,7 +321,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.19.6',SURUM_TARIH='03.12.2026';
+const SURUM='1.19.7',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -732,16 +732,32 @@ function grafikKart(){
  const S={},A={},G={};ay.forEach(a=>{S[a]=0;A[a]=0;G[a]=0});
  db.hareketler.forEach(h=>{const a=String(h.tarih).slice(0,7);if(!(a in S))return;if(h.tip==='satis')S[a]+=hsap(h).ara;else if(h.tip==='alis')A[a]+=hsap(h).ara});
  db.kasa.forEach(k=>{const a=String(k.tarih).slice(0,7);if(a in G&&k.yon==='cikis'&&!k.virman)G[a]+=k.tutar});
- const mx=Math.max(1,...ay.map(a=>Math.max(S[a],A[a],G[a]))),W=340,H=150,bw=9,gap=3,gw=bw*3+gap*2,adim=(W-20)/6;
  const kisa=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
- let sv='';ay.forEach((a,i)=>{const x0=10+i*adim+(adim-gw)/2;
-  [[S[a],'#2ee59d','Satış'],[A[a],'#ff7a00','Alış'],[G[a],'#ff4d4d','Gider']].forEach((v,j)=>{const hh=Math.max(v[0]>0?1.5:0,(H-30)*v[0]/mx);sv+='<rect x="'+(x0+j*(bw+gap)).toFixed(1)+'" y="'+(H-18-hh).toFixed(1)+'" width="'+bw+'" height="'+hh.toFixed(1)+'" rx="1.5" fill="'+v[1]+'"><title>'+ayAdiYil(a)+' · '+v[2]+': '+fmt(v[0])+'</title></rect>'});
-  sv+='<text x="'+(10+i*adim+adim/2).toFixed(1)+'" y="'+(H-4)+'" font-size="9" fill="#9a9a9a" text-anchor="middle">'+kisa[+a.slice(5)-1]+'</text>'});
+ /* güzel bir üst sınır ve eksen adımı */
+ const ham=Math.max(1000,...ay.map(a=>Math.max(S[a],A[a],G[a])));
+ const ad=(()=>{const e=Math.pow(10,Math.floor(Math.log10(ham/4))),f=ham/4/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e})(),tavan=Math.max(ad,Math.ceil(ham/ad)*ad),dz=Math.round(tavan/ad);
+ const kis=v=>v>=1e6?(v/1e6).toLocaleString('tr-TR',{maximumFractionDigits:1})+' Mn':v>=1e3?(v/1e3).toLocaleString('tr-TR',{maximumFractionDigits:1})+' B':String(Math.round(v));
+ const W=360,H=190,L=38,R=12,T=14,B=26,pw=W-L-R,ph=H-T-B,X=i=>L+pw*(i+.5)/6,Y=v=>T+ph-ph*v/tavan;
+ const yol=arr=>{const pt=arr.map((v,i)=>[X(i),Y(v)]);let d='M'+pt[0][0].toFixed(1)+','+pt[0][1].toFixed(1);
+  for(let i=0;i<pt.length-1;i++){const p0=pt[i-1]||pt[i],p1=pt[i],p2=pt[i+1],p3=pt[i+2]||p2,t=.18;
+   const c1=[p1[0]+(p2[0]-p0[0])*t,Math.min(T+ph,Math.max(T,p1[1]+(p2[1]-p0[1])*t))],c2=[p2[0]-(p3[0]-p1[0])*t,Math.min(T+ph,Math.max(T,p2[1]-(p3[1]-p1[1])*t))];
+   d+=' C'+c1[0].toFixed(1)+','+c1[1].toFixed(1)+' '+c2[0].toFixed(1)+','+c2[1].toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}
+  return{d,pt}};
+ const seri=[['Satış',S,'#2ee59d','gS'],['Alış',A,'#ff9a3d','gA'],['Gider',G,'#ff5c6c','gG']];
+ let sv='<defs>'+seri.map(x=>'<linearGradient id="'+x[3]+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+x[2]+'" stop-opacity=".28"/><stop offset="100%" stop-color="'+x[2]+'" stop-opacity="0"/></linearGradient>').join('')+'</defs>';
+ for(let k=0;k<=dz;k++){const v=ad*k,y=Y(v);sv+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#ffffff" stroke-opacity="'+(k?'.07':'.16')+'" stroke-width="1"'+(k?' stroke-dasharray="3 4"':'')+'/><text x="'+(L-6)+'" y="'+(y+3).toFixed(1)+'" font-size="8.5" fill="#8a8a8a" text-anchor="end">'+(k?kis(v):'0')+'</text>'}
+ const ix=ay.indexOf(cur);sv+='<rect x="'+(X(ix)-pw/12).toFixed(1)+'" y="'+T+'" width="'+(pw/6).toFixed(1)+'" height="'+ph+'" rx="6" fill="#ffffff" fill-opacity=".04"/>';
+ ay.forEach((a,i)=>{sv+='<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" font-size="9.5" fill="'+(a===cur?'#e8e8e8':'#8a8a8a')+'" font-weight="'+(a===cur?'700':'400')+'" text-anchor="middle">'+kisa[+a.slice(5)-1]+'</text>'});
+ seri.slice().reverse().forEach(x=>{const r=yol(ay.map(a=>x[1][a]));
+  if(x[0]==='Satış')sv+='<path d="'+r.d+' L'+X(5).toFixed(1)+','+(T+ph)+' L'+X(0).toFixed(1)+','+(T+ph)+' Z" fill="url(#'+x[3]+')"/>';
+  sv+='<path d="'+r.d+'" fill="none" stroke="'+x[2]+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  r.pt.forEach((q,i)=>{const a=ay[i];sv+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(a===cur?3.6:2.4)+'" fill="#161616" stroke="'+x[2]+'" stroke-width="1.6"/><circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="9" fill="transparent"><title>'+ayAdiYil(a)+' · '+x[0]+': '+fmt(x[1][a])+'</title></circle>'})});
  const top=db.cariler.map(c=>({c,n:bakiye(c.id).net})).filter(x=>x.n>0.004).sort((a,b)=>b.n-a.n).slice(0,5),tm=top.length?top[0].n:1;
- const lg=(r,t)=>'<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><i style="width:10px;height:10px;border-radius:2px;background:'+r+';display:inline-block"></i>'+t+'</span>';
- return '<div class="card" style="margin-bottom:12px"><small style="color:var(--mut)">Son 6 ay · KDV hariç satış, alış ve gider</small><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;margin-top:6px" role="img" aria-label="Son 6 ay satış, alış ve gider grafiği">'+sv+'</svg><div style="font-size:12px;color:var(--mut)">'+lg('#2ee59d','Satış')+lg('#ff7a00','Alış')+lg('#ff4d4d','Gider')+'</div>'
-  +'<div style="margin-top:6px;font-size:13px">Bu ay: <b class="green">'+fmt(S[cur])+'</b> satış · <b style="color:#ff7a00">'+fmt(A[cur])+'</b> alış · <b class="red">'+fmt(G[cur])+'</b> gider</div>'
-  +(top.length?'<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px"><small style="color:var(--mut)">En çok alacağımız olan cariler</small>'+top.map(x=>'<div style="margin-top:6px;cursor:pointer" onclick="go(\'cari/'+x.c.id+'\')"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="overflow-wrap:anywhere">'+esc(cariEtiket(x.c))+'</span><b class="green">'+fmt(x.n)+'</b></div><div style="height:5px;border-radius:3px;background:#ffffff12;margin-top:3px"><div style="height:5px;border-radius:3px;background:#2ee59d;width:'+Math.max(2,Math.round(100*x.n/tm))+'%"></div></div></div>').join('')+'</div>':'')+'</div>';
+ const lg=(r,t)=>'<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><i style="width:18px;height:3px;border-radius:2px;background:'+r+';display:inline-block"></i>'+t+'</span>';
+ const kt=(t,v,r)=>'<div style="flex:1;min-width:0;background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:9px 11px"><small style="color:var(--mut);display:flex;align-items:center;gap:6px"><i style="width:7px;height:7px;border-radius:50%;background:'+r+';display:inline-block"></i>'+t+'</small><b style="display:block;margin-top:3px;font-size:13.5px;white-space:nowrap">'+(Math.abs(v)>=10000?'₺'+Math.round(v).toLocaleString('tr-TR'):fmt(v))+'</b></div>';
+ return '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:15px">Son 6 ay</b><small style="color:var(--mut)">KDV hariç satış, alış ve gider</small></div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:560px;height:auto;margin-top:8px;display:block" role="img" aria-label="Son 6 ay satış, alış ve gider grafiği">'+sv+'</svg><div style="font-size:12px;color:var(--mut);margin-top:4px">'+lg('#2ee59d','Satış')+lg('#ff9a3d','Alış')+lg('#ff5c6c','Gider')+'</div>'
+  +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><div style="width:100%;font-size:11.5px;color:var(--mut)">Bu ay</div>'+kt('Satış',S[cur],'#2ee59d')+kt('Alış',A[cur],'#ff9a3d')+kt('Gider',G[cur],'#ff5c6c')+'</div>'
+  +(top.length?'<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><small style="color:var(--mut)">En çok alacağımız olan cariler</small>'+top.map(x=>'<div style="margin-top:8px;cursor:pointer" onclick="go(\'cari/'+x.c.id+'\')"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="overflow-wrap:anywhere">'+esc(cariEtiket(x.c))+'</span><b class="green">'+fmt(x.n)+'</b></div><div style="height:6px;border-radius:6px;background:#ffffff10;margin-top:4px;overflow:hidden"><div style="height:6px;border-radius:6px;background:linear-gradient(90deg,#1fbf82,#2ee59d);width:'+Math.max(3,Math.round(100*x.n/tm))+'%"></div></div></div>').join('')+'</div>':'')+'</div>';
 }
 /* ---- Ürün listesi ---- */
 function urunListe(){
