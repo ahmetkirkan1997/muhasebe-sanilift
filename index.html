@@ -238,7 +238,7 @@ function hazine(){
 
 /* ---------- Modal / Form ---------- */
 /* masaüstünde kenara tıklayınca kapanmaz; sağ üstte ✕ düğmesi ve Esc tuşu kapatır */
-new MutationObserver(()=>{const b=document.querySelector('#modal.open .box');if(b&&!b.querySelector(':scope>.mx')){const x=document.createElement('button');x.type='button';x.className='mx';x.setAttribute('aria-label','Kapat');x.title='Kapat (Esc)';x.textContent='✕';x.onclick=()=>closeM();b.prepend(x)}}).observe(document.getElementById('modal'),{childList:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{const b=document.querySelector('#modal.open .box');if(b&&!b.querySelector(':scope>.mx')){const x=document.createElement('button');x.type='button';x.className='mx';x.setAttribute('aria-label','Kapat');x.title='Kapat (Esc)';x.textContent='✕';x.onclick=()=>closeM();b.prepend(x);if(!b.querySelector('#q_n')){setTimeout(()=>{const e=b.querySelector('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([disabled]),select:not([disabled]),textarea:not([disabled])');if(e&&document.activeElement!==e){try{e.focus({preventScroll:true});if(/^(text|number|search|tel|email)?$/.test(e.type||'')&&e.select)e.select()}catch(_){}}},40)}}}).observe(document.getElementById('modal'),{childList:true,attributes:true,attributeFilter:['class']});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('#modal.open'))closeM()});
 function closeM(){$('#modal').classList.remove('open');$('#modal').innerHTML=''}
 function fld(f){
@@ -321,7 +321,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.19.7',SURUM_TARIH='03.12.2026';
+const SURUM='1.19.8',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -2700,22 +2700,31 @@ function cariIletisim(c){
  return p.join(' · ');
 }
 /* Belgeler (fotoğraf) */
-const BELGE_LIMIT=1500000;
+const BELGE_LIMIT=2600000,PDF_MAX=1300000;
+function depoSigar(n){const t=(JSON.stringify(db).length+n)*1.4+2000;return t<4600000}
+function dosyaOku(f){return new Promise((ok,hata)=>{const r=new FileReader();r.onerror=()=>hata(new Error('Dosya okunamadı'));r.onload=()=>ok(r.result);r.readAsDataURL(f)})}
 const belgeToplam=()=>(db.belgeler||[]).reduce((a,b)=>a+(b.data?b.data.length:0),0);
-function resimKucult(file){return new Promise((ok,hata)=>{const r=new FileReader();r.onerror=()=>hata(new Error('Dosya okunamadı'));r.onload=()=>{const im=new Image();im.onerror=()=>hata(new Error('Bu dosya bir resim değil'));im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.6))};im.src=r.result};r.readAsDataURL(file)})}
+function resimKucult(file){return new Promise((ok,hata)=>{const r=new FileReader();r.onerror=()=>hata(new Error('Dosya okunamadı'));r.onload=()=>{const im=new Image();im.onerror=()=>hata(new Error('Bu dosya bir resim değil'));im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.78))};im.src=r.result};r.readAsDataURL(file)})}
 function belgeForm(id){
  const c=db.cariler.find(x=>x.id===id);if(!c)return;if(!db.belgeler)db.belgeler=[];
  const L=db.belgeler.filter(b=>b.cariId===id).sort((a,b)=>b.tarih.localeCompare(a.tarih)),m=$('#modal');
  const pct=Math.round(belgeToplam()/BELGE_LIMIT*100);
- m.innerHTML='<div class="box" style="max-width:640px"><h3>📎 Belgeler — '+esc(cariEtiket(c))+'</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Fatura, makbuz veya çek fotoğrafı ekleyin. Fotoğraflar küçültülüp şifreli veriyle birlikte saklanır ve yedeğe dahil olur. Depolama: %'+pct+' dolu (tüm cariler).</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:10px">'+(L.map(b=>'<div style="border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center"><img src="'+b.data+'" style="width:100%;height:90px;object-fit:cover;border-radius:6px;cursor:pointer" onclick="belgeGor(\''+b.id+'\')"><small style="display:block;margin-top:4px;word-break:break-word">'+esc(b.ad||'Belge')+'<br>'+fd(b.tarih)+'</small><button class="btn dng sm" style="margin-top:4px" onclick="belgeSil(\''+id+'\',\''+b.id+'\')">Sil</button></div>').join('')||'<div class="empty" style="grid-column:1/-1">Henüz belge yok.</div>')+'</div><label>Açıklama (isteğe bağlı)</label><input id="bg_ad" placeholder="örn. Fatura 1234"><input id="bg_f" type="file" accept="image/*" style="display:none"><div class="row end" style="margin-top:12px"><button class="btn ghost" id="bg_k">Kapat</button><button class="btn" id="bg_e">📷 Fotoğraf Ekle</button></div></div>';
+ m.innerHTML='<div class="box" style="max-width:640px"><h3>📎 Belgeler — '+esc(cariEtiket(c))+'</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Fatura, makbuz veya çek için <b>PDF</b> (önerilir, kalite kaybı olmaz) ya da fotoğraf ekleyin. Belgeler şifreli veriyle birlikte saklanır ve yedeğe dahil olur. PDF için dosya başına yaklaşık 950 KB sınırı vardır. Depolama: %'+pct+' dolu (tüm cariler).</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:10px">'+(L.map(b=>'<div style="border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center">'+(b.tur==='pdf'?'<div style="height:90px;border-radius:6px;cursor:pointer;background:#ffffff0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px" onclick="belgeGor(\''+b.id+'\')"><span style="font-size:34px">📄</span><b style="font-size:11px;color:var(--o)">PDF</b></div>':'<img src="'+b.data+'" style="width:100%;height:90px;object-fit:cover;border-radius:6px;cursor:pointer" onclick="belgeGor(\''+b.id+'\')">')+'<small style="display:block;margin-top:4px;word-break:break-word">'+esc(b.ad||'Belge')+'<br>'+fd(b.tarih)+'</small><button class="btn dng sm" style="margin-top:4px" onclick="belgeSil(\''+id+'\',\''+b.id+'\')">Sil</button></div>').join('')||'<div class="empty" style="grid-column:1/-1">Henüz belge yok.</div>')+'</div><label>Açıklama (isteğe bağlı)</label><input id="bg_ad" placeholder="örn. Fatura 1234"><input id="bg_f" type="file" accept="application/pdf,.pdf,image/*" style="display:none"><div class="row end" style="margin-top:12px"><button class="btn ghost" id="bg_k">Kapat</button><button class="btn" id="bg_e">📄 PDF / Fotoğraf Ekle</button></div></div>';
  m.classList.add('open');$('#bg_k').onclick=()=>{closeM();render()};
  $('#bg_e').onclick=()=>$('#bg_f').click();
  $('#bg_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const d=await resimKucult(f);if(belgeToplam()+d.length>BELGE_LIMIT){toast('Belge deposu dolu. Eski belgeleri silin veya yedek alıp temizleyin.',5000);return}
-   db.belgeler.push({id:uid(),cariId:id,ad:$('#bg_ad').value.trim()||f.name.replace(/\.[^.]+$/,''),tarih:today(),data:d});await save();toast('Belge eklendi ✓');belgeForm(id)}
+  try{const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+   let d;if(pdf){d=await dosyaOku(f);if(!d.startsWith('data:application/pdf'))d='data:application/pdf;base64,'+d.split(',')[1];if(d.length>PDF_MAX){toast('PDF çok büyük ('+Math.round(f.size/1024)+' KB). En fazla yaklaşık 950 KB olabilir; PDF\'i küçülterek (sıkıştırarak) tekrar deneyin.',7000);return}}
+   else d=await resimKucult(f);
+   if(belgeToplam()+d.length>BELGE_LIMIT||!depoSigar(d.length)){toast('Belge deposu dolu. Eski belgeleri silin veya yedek alıp temizleyin.',5000);return}
+   db.belgeler.push({id:uid(),cariId:id,ad:$('#bg_ad').value.trim()||f.name.replace(/\.[^.]+$/,''),tarih:today(),data:d,tur:pdf?'pdf':'resim'});await save();toast('Belge eklendi ✓');belgeForm(id)}
   catch(err){toast('Eklenemedi: '+err.message,4000)}};
 }
-function belgeGor(bid){const b=(db.belgeler||[]).find(x=>x.id===bid);if(!b)return;const m=$('#modal');m.innerHTML='<div class="box" style="max-width:720px"><h3>'+esc(b.ad||'Belge')+'</h3><img src="'+b.data+'" style="width:100%;border-radius:8px;margin:8px 0"><div class="row end"><button class="btn" id="bg_b">Geri</button></div></div>';m.classList.add('open');$('#bg_b').onclick=()=>belgeForm(b.cariId)}
+async function belgeGor(bid){const b=(db.belgeler||[]).find(x=>x.id===bid);if(!b)return;const m=$('#modal');
+ if(b.tur==='pdf'){const bl=await (await fetch(b.data)).blob(),u=URL.createObjectURL(bl),ad=(b.ad||'belge').replace(/[\\\/:*?"<>|]/g,'_')+'.pdf',ince=window.matchMedia('(pointer:coarse)').matches;
+  m.innerHTML='<div class="box" style="max-width:900px"><h3>'+esc(b.ad||'Belge')+'</h3>'+(ince?'<p style="color:var(--mut);font-size:13px;margin:10px 0">PDF\'i görüntülemek için "Aç" düğmesine basın.</p>':'<iframe src="'+u+'" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#fff"></iframe>')+'<div class="row end"><button class="btn ghost" id="bg_b">Geri</button><button class="btn ghost" id="bg_i">⬇ İndir / Paylaş</button><button class="btn" id="bg_a">📄 Aç</button></div></div>';m.classList.add('open');
+  $('#bg_b').onclick=()=>belgeForm(b.cariId);$('#bg_a').onclick=()=>window.open(u,'_blank');$('#bg_i').onclick=async()=>{const r=await dosyaKaydet(bl,ad);toast(r==='ok'?'Kaydedildi: '+ad:r==='iptal'?'İptal edildi':'⚠️ Kaydedilemedi',4000)};return}
+ m.innerHTML='<div class="box" style="max-width:720px"><h3>'+esc(b.ad||'Belge')+'</h3><img src="'+b.data+'" style="width:100%;border-radius:8px;margin:8px 0"><div class="row end"><button class="btn" id="bg_b">Geri</button></div></div>';m.classList.add('open');$('#bg_b').onclick=()=>belgeForm(b.cariId)}
 function belgeSil(cid,bid){ask('Bu belge silinsin mi?','Sil').then(ok=>{if(ok){db.belgeler=db.belgeler.filter(b=>b.id!==bid);save();belgeForm(cid)}else belgeForm(cid)})}
 /* Açılışta yedek hatırlatma + vade bildirimi */
 let acilisYapildi=false;
@@ -2940,13 +2949,41 @@ function cariDuzenle(id){
  const c=db.cariler.find(x=>x.id===id);if(!c)return;
  form('Cari Bilgilerini Düzenle',cariAlanlari(c),o=>{yilKontrol(o,c.id);Object.assign(c,o);save()});
 }
+let cariSira=(()=>{try{return localStorage.getItem('sanilift_carisira')||'yeni'}catch(e){return 'yeni'}})();
+function cariSiraSec(v){cariSira=v;try{localStorage.setItem('sanilift_carisira',v)}catch(e){}render()}
+const kayitObj=x=>x.h||x.c;
+const kayitTutar=x=>{if(x.c)return +x.c.tutar||0;const h=x.h;return (h.tip==='alis'||h.tip==='satis')?hsap(h).top:(+h.tutar||0)};
+function cariSiralaListe(hc){
+ const ix=new Map();hc.forEach((x,i)=>ix.set(kayitObj(x).id,i));
+ const sr=x=>{const o=kayitObj(x);return o.sira===undefined?-1:o.sira};
+ const ayni=(a,b)=>sr(a)-sr(b)||ix.get(kayitObj(a).id)-ix.get(kayitObj(b).id);
+ const tr=(a,b)=>String(a||'').localeCompare(String(b||''),'tr');
+ const L=hc.slice();
+ if(cariSira==='eski')L.sort((a,b)=>a.tarih.localeCompare(b.tarih)||ayni(a,b));
+ else if(cariSira==='tutar')L.sort((a,b)=>Math.abs(kayitTutar(b))-Math.abs(kayitTutar(a))||b.tarih.localeCompare(a.tarih)||ayni(a,b));
+ else if(cariSira==='tutark')L.sort((a,b)=>Math.abs(kayitTutar(a))-Math.abs(kayitTutar(b))||b.tarih.localeCompare(a.tarih)||ayni(a,b));
+ else if(cariSira==='tur')L.sort((a,b)=>tr(kayitObj(a).tip||('~'+kayitObj(a).tur),kayitObj(b).tip||('~'+kayitObj(b).tur))||b.tarih.localeCompare(a.tarih)||ayni(a,b));
+ else if(cariSira==='fatura')L.sort((a,b)=>tr(kayitObj(a).fatura,kayitObj(b).fatura)||b.tarih.localeCompare(a.tarih)||ayni(a,b));
+ else if(cariSira==='urun')L.sort((a,b)=>tr(kayitObj(a).urun||kayitObj(a).aciklama,kayitObj(b).urun||kayitObj(b).aciklama)||b.tarih.localeCompare(a.tarih)||ayni(a,b));
+ else L.sort((a,b)=>b.tarih.localeCompare(a.tarih)||ayni(a,b));
+ return L;
+}
+function oklaEkle(x,oklar,html){const o=oklar(x);return o?html.replace('<td style="white-space:nowrap">','<td style="white-space:nowrap">'+o):html}
+function kayitTasi(cid,rid,yon){
+ const hc=db.hareketler.filter(h=>h.cariId===cid).map(h=>({tarih:h.tarih,h})).concat(db.cekler.filter(x=>x.cariId===cid).map(c=>({tarih:c.tarih,c})));
+ const L=cariSiralaListe(hc),i=L.findIndex(x=>kayitObj(x).id===rid);if(i<0)return;
+ const t=String(L[i].tarih).slice(0,10),g=L.filter(x=>String(x.tarih).slice(0,10)===t),k=g.findIndex(x=>kayitObj(x).id===rid),k2=k+yon;
+ if(k2<0||k2>=g.length)return;
+ [g[k],g[k2]]=[g[k2],g[k]];g.forEach((x,j)=>{kayitObj(x).sira=j});save();render();
+}
 function pgCari(id){
  const c=db.cariler.find(x=>x.id===id);
  if(!c)return '<div class="empty">Cari bulunamadı.</div>';
  const b=bakiye(id);
  const hs=db.hareketler.filter(h=>h.cariId===id).sort((a,b)=>b.tarih.localeCompare(a.tarih));
  const cs=db.cekler.filter(x=>x.cariId===id);
- const hc=hs.map(h=>({tarih:h.tarih,h})).concat(cs.map(c=>({tarih:c.tarih,c}))).sort((a,b)=>b.tarih.localeCompare(a.tarih));
+ const hc0=hs.map(h=>({tarih:h.tarih,h})).concat(cs.map(c=>({tarih:c.tarih,c}))).sort((a,b)=>b.tarih.localeCompare(a.tarih)),hc=cariSiralaListe(hc0),gunSira=cariSira==='yeni'||cariSira==='eski',gS={};hc.forEach(x=>{const t=String(x.tarih).slice(0,10);gS[t]=(gS[t]||0)+1});
+ const oklar=x=>{if(!gunSira)return '';const o=kayitObj(x),t=String(x.tarih).slice(0,10);if(gS[t]<2)return '';return '<button class="btn ghost sm" title="Aynı gün içinde yukarı" onclick="kayitTasi(\''+id+'\',\''+o.id+'\',-1)">↑</button><button class="btn ghost sm" title="Aynı gün içinde aşağı" onclick="kayitTasi(\''+id+'\',\''+o.id+'\',1)">↓</button> '};
  const tn={alis:'Alış',satis:'Satış',odeme:'Ödeme',tahsilat:'Tahsilat',devira:'Devir (açılış)',devirk:'Devir (kapanış)'};
  return `<div class="top"><div><a href="javascript:void(0)" onclick="go('cariler')" style="color:var(--mut);text-decoration:none;font-size:13px">← Cariler</a><h2>${esc(c.ad)} <span class="tag t-devira" style="font-size:12px;vertical-align:middle">${esc(c.yil)}</span>${c.hesap?` <span class="tag" style="font-size:12px;vertical-align:middle" title="${esc(hesapAd(c.hesap))}">${esc(c.hesap)}</span>`:''}</h2>${c.unvan&&c.unvan.trim()?`<div style="font-size:14px;margin-top:2px">${esc(c.unvan)}</div>`:''}<small style="color:var(--mut);display:block;line-height:1.6">${cariIletisim(c)}</small></div>
  <div class="row"><button class="btn ghost sm" onclick="cariDuzenle('${id}')">Düzenle</button><button class="btn dng sm" onclick="cariSil('${id}')">Sil</button></div></div>
@@ -2968,9 +3005,10 @@ function pgCari(id){
   <button class="btn ghost" onclick="caprazEkle('${id}')">🔁 Kartla Çapraz Ödeme</button>
   <button class="btn ghost" onclick="yeniYilCari('${id}')">📅 Yeni Yıl Carisi</button>
  </div>
- <h3 style="margin-bottom:8px">Hareketler</h3>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">Hareketler</h3><label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)">Sırala:<select onchange="cariSiraSec(this.value)" style="width:auto;min-width:200px">${[['yeni','Tarih: yeni → eski'],['eski','Tarih: eski → yeni'],['tutar','Tutar: büyük → küçük'],['tutark','Tutar: küçük → büyük'],['tur','Türe göre'],['fatura','Fatura no'],['urun','Ürün / açıklama (A-Z)']].map(o=>`<option value="${o[0]}"${o[0]===cariSira?' selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+ ${gunSira?'<small style="display:block;color:var(--mut);margin:-2px 0 8px">Aynı güne ait kayıtları ↑ ↓ düğmeleriyle istediğiniz sıraya getirebilirsiniz.</small>':''}
  ${hc.length?`<div class="tw"><table><tr><th>Tarih</th><th>Tür</th><th>Ürün / Açıklama</th><th>Fatura No</th><th class="r">Adet</th><th class="r">Birim Fiyat</th><th class="r">KDV Hariç</th><th class="r">KDV</th><th class="r">Toplam</th><th></th></tr>
- ${gunAyir(hc,x=>{if(x.c)return cekSatir(x.c);const h=x.h;const p=h.tip==='alis'||h.tip==='satis';const q=hsap(h),ara=p?q.ara:0;const kv=p?q.kv:0;return `<tr data-rid="${h.id}"><td>${fd(h.tarih)}</td><td><span class="tag t-${h.tip}">${tn[h.tip]}</span></td><td>${esc([odemeEtiket(h),h.urun||h.aciklama,h.ciro&&h.kaynak?(()=>{const k=db.cariler.find(x=>x.id===h.kaynak);return k?'Kaynak: '+cariEtiket(k)+' çeki':''})():''].filter(Boolean).join(' · '))}</td><td>${esc(h.fatura||'-')}</td><td class="r">${p?h.adet:''}</td><td class="r">${p?fmt(q.birim):''}</td><td class="r" style="color:#fff">${p?fmt(ara):''}</td><td class="r yel">${p?fmt(kv)+' (%'+h.kdv+')':''}</td><td class="r ${(h.tip==='alis'||h.tip==='odeme'||(String(h.tip).startsWith('devir')&&h.yon==='verecek'))?'red':'green'}"><b>${fmt(tot(h))}</b></td><td style="white-space:nowrap">${(h.tip==='tahsilat'||h.tip==='odeme')&&!h.ciro?`<button class="btn ghost sm" title="Makbuz (PDF)" onclick="makbuzForm('${h.id}')">🧾</button> `:''}<button class="btn ghost sm" onclick="kayitDuzenle('${h.id}')">✎</button> <button class="btn dng sm" onclick="hareketSil('${h.id}')">✕</button></td></tr>`})}
+ ${gunAyir(hc,x=>oklaEkle(x,oklar,(()=>{if(x.c)return cekSatir(x.c);const h=x.h;const p=h.tip==='alis'||h.tip==='satis';const q=hsap(h),ara=p?q.ara:0;const kv=p?q.kv:0;return `<tr data-rid="${h.id}"><td>${fd(h.tarih)}</td><td><span class="tag t-${h.tip}">${tn[h.tip]}</span></td><td>${esc([odemeEtiket(h),h.urun||h.aciklama,h.ciro&&h.kaynak?(()=>{const k=db.cariler.find(x=>x.id===h.kaynak);return k?'Kaynak: '+cariEtiket(k)+' çeki':''})():''].filter(Boolean).join(' · '))}</td><td>${esc(h.fatura||'-')}</td><td class="r">${p?h.adet:''}</td><td class="r">${p?fmt(q.birim):''}</td><td class="r" style="color:#fff">${p?fmt(ara):''}</td><td class="r yel">${p?fmt(kv)+' (%'+h.kdv+')':''}</td><td class="r ${(h.tip==='alis'||h.tip==='odeme'||(String(h.tip).startsWith('devir')&&h.yon==='verecek'))?'red':'green'}"><b>${fmt(tot(h))}</b></td><td style="white-space:nowrap">${(h.tip==='tahsilat'||h.tip==='odeme')&&!h.ciro?`<button class="btn ghost sm" title="Makbuz (PDF)" onclick="makbuzForm('${h.id}')">🧾</button> `:''}<button class="btn ghost sm" onclick="kayitDuzenle('${h.id}')">✎</button> <button class="btn dng sm" onclick="hareketSil('${h.id}')">✕</button></td></tr>`})()))}
  <tr class="tot"><td colspan="8" class="r">Toplam Alış (KDV dahil) / Toplam Satış (KDV dahil)</td><td class="r"><span class="red">${fmt(b.alis)}</span><br><span class="green">${fmt(b.satis)}</span></td><td></td></tr>
  <tr class="tot"><td colspan="8" class="r">Toplam Ödeme (bizden çıkan) / Toplam Tahsilat (bize giren)</td><td class="r"><span class="red">${fmt(b.ode)}</span><br><span class="green">${fmt(b.tah)}</span></td><td></td></tr>
  <tr class="tot"><td colspan="8" class="r">GENEL TOPLAM (Alacak − Verecek)</td><td class="r ${clr(b.net)}">${fmt(b.net)}</td><td></td></tr>
