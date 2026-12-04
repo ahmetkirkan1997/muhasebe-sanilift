@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.0',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.1',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -849,7 +849,7 @@ function pgPersonel(){
    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
    +st('Devamsızlık ('+ayAdiYil(ay)+')',sayiS(o.dev)+' gün',o.dev?'red':'')+(b.aylik>0?st('Devamsızlık kesintisi',fmt(o.kesinti),o.kesinti?'red':''):'')+st('Ücretli izin',sayiS(o.izin)+' gün')+st('Raporlu',sayiS(o.rapor)+' gün')+st('Mesai saati',sayiS(o.saat)+' sa')+st('Mesai ücreti (bu ay)',fmt(o.tutar),'yel')
    +'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
-   +st('Maaş ('+ayAdiYil(ay)+')',(()=>{const m=pMaasOdeme(p.ad,ay).reduce((a,k)=>a+k.tutar,0);return m>0?'<span class="green">Ödendi '+fmt(m)+'</span>':(b.aylik>0?'<span class="yel">Ödenmedi · '+fmt(Math.max(0,b.aylik-o.kesinti))+'</span>':'<span style="color:var(--mut)">-</span>')})())+st('Açık avans (mahsup bekleyen)',fmt(pAvansAcik(p.ad)),pAvansAcik(p.ad)>0?'yel':'')+st('Bugüne kadar ödenen maaş',fmt(pMaasOdeme(p.ad).reduce((a,k)=>a+k.tutar,0)),'green')+st('Ödenmemiş mesai alacağı (toplam)',fmt(h.kalan),h.kalan>0?'red':'')+st('Bugüne kadar ödenen mesai',fmt(h.odenen),'green')+st('Toplam hak edilen mesai',fmt(h.tutar))+'</div>'
+   +st('Maaş ('+ayAdiYil(ay)+')',(()=>{const m=pMaasOdeme(p.ad,ay).reduce((a,k)=>a+k.tutar,0);return m>0?'<span class="green">Ödendi '+fmt(m)+'</span>':(b.aylik>0?'<span class="yel">Ödenmedi · ödenecek '+fmt(Math.max(0,b.aylik-o.kesinti-pAvansAcik(p.ad)))+(pAvansAcik(p.ad)>0?' <small>(avans '+fmt(pAvansAcik(p.ad))+' düşülmüş)</small>':'')+'</span>':'<span style="color:var(--mut)">-</span>')})())+st('Açık avans (mahsup bekleyen)',fmt(pAvansAcik(p.ad)),pAvansAcik(p.ad)>0?'yel':'')+st('Bugüne kadar ödenen maaş',fmt(pMaasOdeme(p.ad).reduce((a,k)=>a+k.tutar,0)),'green')+st('Ödenmemiş mesai alacağı (toplam)',fmt(h.kalan),h.kalan>0?'red':'')+st('Bugüne kadar ödenen mesai',fmt(h.odenen),'green')+st('Toplam hak edilen mesai',fmt(h.tutar))+'</div>'
    +(yil>270?'<small style="display:block;margin-top:8px;color:#ff9a3d">⚠️ '+ay.slice(0,4)+' yılında '+sayiS(yil)+' saat fazla mesai yapıldı; İş Kanunu yıllık fazla mesai sınırı 270 saattir.</small>':'')+'</div>';
  };
  return '<div class="top"><h2>👷 Personel Takip</h2><div class="row"><button class="btn" onclick="personelForm()">+ Personel Ekle</button><button class="btn ghost" onclick="puantajForm()">+ Devamsızlık / Mesai Gir</button><button class="btn" onclick="perSec(\'maas\')">💰 Maaş Ödemesi</button><button class="btn" onclick="perSec(\'avans\')">🪙 Avans Ver</button><button class="btn" onclick="perSec(\'mesai\')">💸 Mesai Ödemesi</button><button class="btn ghost" onclick="topluDevamsiz()">🗓 Toplu Devamsızlık</button></div></div>'
@@ -1040,7 +1040,7 @@ function perAvans(ad){
   const k={id:uid(),yon:'cikis',gider:'maas',maasTur:'avans',kisi:ad,tarih:o.tarih,tutar:o.tutar,odeme:o.odeme||'nakit',aciklama:'Avans · '+ad+(o.aciklama?' · '+o.aciklama:'')};
   if(k.odeme!=='nakit'){const bid=bankaIdOku(o,o.odeme);if(bid)k.bankaId=bid}
   db.kasa.push(k);save();
-  setTimeout(()=>toast('Avans kaydedildi: '+fmt(o.tutar)+' · '+giderOdeme(k)+'. Maaş öderken otomatik mahsup edilir.',5500),80);
+  setTimeout(()=>toast('Avans kaydedildi: '+fmt(o.tutar)+' · '+giderOdeme(k)+'. Personelin maaşından otomatik kesilecek.',5500),80);
  });
 }
 function perAvansSil(kid){confirmDel('Bu avans kaydı silinsin mi? Giderlerden kalkar ve kasa/banka bakiyesi geri döner.',()=>{db.kasa=db.kasa.filter(k=>k.id!==kid)})}
@@ -1051,7 +1051,7 @@ function perMaasOde(ad){
  form('💰 Maaş Öde: '+esc(ad),[
   {name:'donem',label:'Hangi ayın maaşı?',type:'month',value:perAy,req:1},
   {name:'tutar',label:'Maaş tutarı (₺) — varsayılan: aylık maaş − devamsızlık kesintisi (avans düşülmeden), istersen değiştir',type:'number',req:1,step:'0.01',value:h0.net||''},
-  ...(pAvansAcik(ad)>0?[{name:'mahsup',label:'Avans mahsubu (₺) — açık avans: '+fmt(pAvansAcik(ad))+'. Bu tutar maaştan düşülür, kasadan/bankadan çıkmaz',type:'number',step:'0.01',value:Math.min(pAvansAcik(ad),h0.net)||''}]:[]),
+  ...(pAvansAcik(ad)>0?[{name:'mahsup',label:'Avans kesintisi (₺) — açık avans: '+fmt(pAvansAcik(ad))+'. Otomatik maaştan düşülür; kasadan/bankadan çıkmaz (azaltabilirsiniz)',type:'number',step:'0.01',value:Math.min(pAvansAcik(ad),h0.net)||''}]:[]),
   {name:'tarih',label:'Ödeme tarihi',type:'date',value:today(),req:1},
   {name:'odeme',label:'Nasıl ödendi?',type:'select',value:'nakit',options:[['nakit','Nakit (kasadan)'],['havale','Banka havalesi / EFT (bankadan)']]},
   ...bankaSecAlan(null,'Hangi banka hesabından? (havale için)'),
@@ -1074,10 +1074,13 @@ function perMaasOde(ad){
   db.kasa.push(k);save();
   setTimeout(()=>toast('Maaş ödemesi kaydedildi: '+fmt(nakit)+' · '+giderOdeme(k)+(mh>0?' (avans mahsubu '+fmt(mh)+')':''),5500),80);
  });
- const guncelle=()=>{const h=hesap($('#f_donem').value||perAy);const e=$('#f_tutar');if(e)paraAyarla(e,h.net);const mE=$('#f_mahsup');if(mE)paraAyarla(mE,Math.min(pAvansAcik(ad),h.net));
+ const yaz=()=>{if(!$('#f_tutar')||!$('#f_donem'))return;const h=hesap($('#f_donem').value||perAy),t=numOku($('#f_tutar')),mh=$('#f_mahsup')?numOku($('#f_mahsup')):0;
   let x=$('#pm_b');if(!x){$('#f_tutar').insertAdjacentHTML('afterend','<small id="pm_b" style="display:block;color:var(--mut);margin-top:4px;line-height:1.5"></small>');x=$('#pm_b')}
-  x.innerHTML=h.br>0?'Aylık maaş '+fmt(h.br)+' − devamsızlık kesintisi '+fmt(h.ks)+' ('+sayiS(h.dev)+' gün) = <b>'+fmt(h.net)+'</b>':'⚠️ Aylık maaş girilmemiş; personel ✎ bölümünden girerseniz tutar otomatik gelir.'};
- $('#f_donem').addEventListener('change',guncelle);guncelle();
+  x.innerHTML=(h.br>0?'Aylık maaş '+fmt(h.br)+' − devamsızlık kesintisi '+fmt(h.ks)+' ('+sayiS(h.dev)+' gün) = <b>'+fmt(h.net)+'</b><br>':'⚠️ Aylık maaş girilmemiş; personel ✎ bölümünden girerseniz tutar otomatik gelir.<br>')+(pAvansAcik(ad)>0?'Avans kesintisi: <b>− '+fmt(mh)+'</b> (açık avans '+fmt(pAvansAcik(ad))+')<br>':'')+'<b style="color:var(--tx)">Kasadan/bankadan çıkacak: '+fmt(Math.max(0,yuvarla(t-mh)))+'</b>'};
+ const guncelle=()=>{const h=hesap($('#f_donem').value||perAy);const e=$('#f_tutar');if(e)paraAyarla(e,h.net);const mE=$('#f_mahsup');if(mE)paraAyarla(mE,Math.min(pAvansAcik(ad),h.net));yaz()};
+ $('#f_donem').addEventListener('change',guncelle);
+ ['f_tutar','f_mahsup'].forEach(id=>{const e=$('#'+id);if(e)['input','keyup','change','blur'].forEach(n=>e.addEventListener(n,()=>setTimeout(yaz,0)))});
+ guncelle();
 }
 /* ---- Raporlar ---- */
 function perSheets(ay){
