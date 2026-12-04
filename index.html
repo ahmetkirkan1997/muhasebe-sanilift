@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.19.9',SURUM_TARIH='03.12.2026';
+const SURUM='1.20.0',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1231,7 +1231,7 @@ async function driveKontrol(){
   if(!f){toast('Drive\'da kayıtlı yedek yok. Önce "Google Drive\'a Yedekle" ile bir yedek alın',6000);return}
   const dt=new Date(f.createdTime).getTime(),yer=lsGet(BKEY)?new Date(lsGet(BKEY)).getTime():0,tarih=new Date(f.createdTime).toLocaleString('tr-TR');
   if(dt<=yer+60000){toast('✓ Bu cihaz güncel. Drive\'daki son yedek: '+tarih,5000);return}
-  const m=$('#modal');m.innerHTML='<div class="box"><h3>☁️ Drive\'da daha yeni yedek var</h3><p style="color:var(--mut);line-height:1.6;font-size:14px;margin:10px 0">Son yedek: <b>'+esc(tarih)+'</b>'+(kirli()?'<br><b style="color:var(--y)">⚠️ Bu cihazda yedeklenmemiş değişiklikler var. Şimdi yüklerseniz bunlar kaybolur.</b>':'')+'</p><div class="row end" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" id="dk_s">Sonra</button>'+(dirty?'<button class="btn ghost" id="dk_y">Önce bu cihazı yedekle</button>':'')+'<button class="btn" id="dk_u">Şimdi yükle</button></div></div>';
+  const m=$('#modal');m.innerHTML='<div class="box"><h3>☁️ Drive\'da daha yeni yedek var</h3><p style="color:var(--mut);line-height:1.6;font-size:14px;margin:10px 0">Son yedek: <b>'+esc(tarih)+'</b>'+(kirli()?'<br><b style="color:var(--y)">⚠️ Bu cihazda yedeklenmemiş değişiklikler var. Yüklerken “Birleştir”i seçerseniz bunlar kaybolmaz.</b>':'')+'</p><div class="row end" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" id="dk_s">Sonra</button>'+(dirty?'<button class="btn ghost" id="dk_y">Önce bu cihazı yedekle</button>':'')+'<button class="btn" id="dk_u">Şimdi yükle</button></div></div>';
   m.classList.add('open');$('#dk_s').onclick=closeM;$('#dk_u').onclick=()=>{closeM();driveGeriYukle(tok)};const y=$('#dk_y');if(y)y.onclick=()=>{closeM();yedekDrive()};
  }catch(e){if(e&&e.iptal){toast('Google bağlantısı iptal edildi');return}toast('Drive kontrol edilemedi: '+(e&&e.message||'hata'),6000)}
 }
@@ -1332,9 +1332,28 @@ async function yukleIsle(txt,ad){
  let d;try{d=yedekCoz(txt)}catch(e){toast('Bu dosya geçerli bir Sanilift Muhasebe yedeği değil',4500);return}
  d.kullanicilar=db.kullanicilar;
  const ozet=d.cariler.length+' cari, '+d.hareketler.length+' hareket, '+d.cekler.length+' çek/senet, '+d.teklifler.length+' teklif';
- const ok=await ask('"'+ad+'" dosyasındaki veriler yüklenecek ('+ozet+'). Bu cihazdaki mevcut veriler bununla değiştirilir. Yüklemeyi sonradan geri alabilirsiniz.','Yükle');
- if(!ok)return;
- await yazSira;lsSet(PKEY,lsGet(KEY2)||'');db=d;save();render();toast('Veriler yüklendi ✓',4000);
+ const sec=await yuklemeSec(ad,ozet);
+ if(!sec)return;
+ await yazSira;lsSet(PKEY,lsGet(KEY2)||'');
+ if(sec==='birles'){const r=verileriBirlestir(d);save();render();toast(r.top?'Birleştirildi ✓ '+r.top+' yeni kayıt eklendi ('+r.ozet+')':'Yedekte bu cihazda olmayan yeni kayıt yok, hiçbir şey eklenmedi',7000);return}
+ db=d;save();render();toast('Veriler yüklendi ✓',4000);
+}
+function yuklemeSec(ad,ozet){return new Promise(res=>{
+ const m=$('#modal');m.innerHTML='<div class="box"><h3>📂 Yedek nasıl yüklensin?</h3><p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin:8px 0">"'+esc(ad)+'" içinde: '+esc(ozet)+'</p>'
+  +'<div class="card" style="margin:10px 0"><b>🔀 Birleştir (önerilen)</b><p style="color:var(--mut);font-size:13px;margin:4px 0 8px;line-height:1.5">Yedekte olup bu cihazda olmayan kayıtlar eklenir. Bu cihazdaki hiçbir kayıt silinmez veya değişmez. PC ve telefonda ayrı girdiğiniz veriler birlikte kalır.</p><button class="btn" id="yk_b" style="width:100%">Birleştirerek yükle</button></div>'
+  +'<div class="card" style="margin:10px 0"><b>♻️ Değiştir</b><p style="color:var(--mut);font-size:13px;margin:4px 0 8px;line-height:1.5">Bu cihazdaki tüm veriler silinir, yerine yedektekiler gelir. (Sonradan geri alınabilir.)</p><button class="btn ghost" id="yk_d" style="width:100%">Tümünü yedekle değiştir</button></div>'
+  +'<div class="row end"><button class="btn ghost" id="yk_x">Vazgeç</button></div></div>';m.classList.add('open');
+ const bit=v=>{closeM();res(v)};$('#yk_b').onclick=()=>bit('birles');$('#yk_d').onclick=()=>bit('degis');$('#yk_x').onclick=()=>bit(null)})}
+const BIRLES_AD={cariler:'cari',hareketler:'hareket',cekler:'çek/senet',kasa:'kasa-gider kaydı',bankalar:'banka',teklifler:'teklif',tekrar:'tekrarlayan gider',urunler:'ürün',puantaj:'personel kaydı',notlar:'not',belgeler:'belge',personel:'personel'};
+function verileriBirlestir(d){
+ let top=0;const par=[];
+ Object.keys(BIRLES_AD).forEach(k=>{const kaynak=Array.isArray(d[k])?d[k]:null;if(!kaynak)return;
+  if(!Array.isArray(db[k]))db[k]=[];
+  const anahtar=o=>o&&o.id!==undefined?'i:'+o.id:(k==='personel'&&o&&o.ad?'a:'+o.ad:'j:'+JSON.stringify(o));
+  const var_=new Set(db[k].map(anahtar));let n=0;
+  kaynak.forEach(o=>{const a=anahtar(o);if(!var_.has(a)){db[k].push(JSON.parse(JSON.stringify(o)));var_.add(a);n++}});
+  if(n){top+=n;par.push(n+' '+BIRLES_AD[k])}});
+ return{top,ozet:par.join(', ')};
 }
 async function yuklemeyiGeriAl(){
  if(!yonetici())return;
