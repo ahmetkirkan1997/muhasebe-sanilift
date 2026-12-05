@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.1',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.2',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1229,10 +1229,11 @@ async function farkliKaydet(){
 function yedekMailKaydet(v){v=String(v||'').trim();if(v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast('E-posta adresi geçerli görünmüyor');return}db.ayar=db.ayar||{};db.ayar.yedekMail=v;save();toast(v?'Yedek e-posta adresi kaydedildi':'Adres silindi')}
 /* ---------- Google Drive yedeği (yalnızca drive.file kapsamı: uygulamanın kendi oluşturduğu dosyalar) ---------- */
 const GDRIVE_CLIENT='301270378215-vpp3qt754ae6v6ks21fvi3u47dutoija.apps.googleusercontent.com',GDRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
+const GDRIVE_HESAP='saniliftasansor@gmail.com';
 const driveUygun=()=>/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost';
 async function driveFetch(tok,url,opt){opt=opt||{};const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+tok,...(opt.headers||{})}});if(!r.ok){const t=await r.text().catch(()=>'');throw new Error('Drive '+r.status+' '+t.slice(0,140))}return r.json()}
 function driveToken(){return new Promise((res,rej)=>{
- const baslat=()=>{try{google.accounts.oauth2.initTokenClient({client_id:GDRIVE_CLIENT,scope:GDRIVE_SCOPE,callback:r=>r.error?rej(new Error(r.error)):res(r.access_token),error_callback:e=>{const x=new Error((e&&e.type)||'iptal');x.iptal=1;rej(x)}}).requestAccessToken({prompt:''})}catch(e){rej(e)}};
+ const baslat=()=>{try{google.accounts.oauth2.initTokenClient({client_id:GDRIVE_CLIENT,scope:GDRIVE_SCOPE,hint:GDRIVE_HESAP,callback:r=>r.error?rej(new Error(r.error)):res(r.access_token),error_callback:e=>{const x=new Error((e&&e.type)||'iptal');x.iptal=1;rej(x)}}).requestAccessToken({prompt:''})}catch(e){rej(e)}};
  if(window.google&&google.accounts&&google.accounts.oauth2)return baslat();
  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=baslat;sc.onerror=()=>rej(new Error('Google betiği yüklenemedi (internet bağlantısını kontrol edin)'));document.head.appendChild(sc)})}
 async function yedekDriveApi(icerik,ad){
