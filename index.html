@@ -10,7 +10,7 @@ nav a{flex:1;min-width:0;text-align:center;padding:10px 1px;color:var(--mut);tex
 nav a span{font-size:20px}
 nav a.on{color:var(--y)}
 nav .logo{display:none}
-nav{flex-wrap:wrap}nav a.ek{display:none}nav.acik a.ek{display:flex;order:-1;flex:0 0 33.333%}nav.acik{border-top:2px solid var(--o)}nav a.menubtn.on,nav.acik a.menubtn{color:var(--y)}
+nav{flex-wrap:wrap}nav a.ek{display:none}nav.acik a.ek{display:flex;order:-1;flex:0 0 33.333%}nav.acik::after{content:'';order:0;flex:0 0 100%;height:0}nav.acik a:not(.ek){order:1;flex:1 1 0;min-width:0}nav.acik{border-top:2px solid var(--o)}nav a.menubtn.on,nav.acik a.menubtn{color:var(--y)}
 main{max-width:1560px;margin:0 auto;padding:16px}
 @media(min-width:900px){
  nav{flex-wrap:nowrap}nav a.ek{display:flex}nav a.menubtn{display:none}
@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.2',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.3',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
