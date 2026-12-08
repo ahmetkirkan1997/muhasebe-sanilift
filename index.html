@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.4',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.5',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -689,7 +689,7 @@ async function makbuzPdf(id){
  const L=15,Rr=195,MUT=[110,110,110],OR=[255,122,0],tah=h.tip==='tahsilat',no=makbuzNo(h),tu=tot(h),firma=db.ayar.firma||'Firma Adınız';
  P.yeni();P.kutu(0,0,210,3,OR);
  let fy=15;if(LG){const lw=42,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6.5}
- P.yaz(L,fy,firma,{f:'B',boyut:LG?12:15});
+ P.yaz(L,fy,firma,{f:'B',boyut:(P.sar(firma,'B',LG?12:15,Rr-L-84).length>1?9:(LG?12:15))});
  let yy=fy+5;firmaSatirlari().forEach(t=>P.sar(t,'R',8.5,100).forEach(l=>{bilgiSatir(P,L,yy,l,8.5,[95,95,95]);yy+=4.2}));
  P.yaz(Rr,16,tah?'TAHSİLAT MAKBUZU':'ÖDEME MAKBUZU',{f:'B',boyut:15,hiza:'sag'});
  P.yaz(Rr,22,'Makbuz No: '+no,{boyut:9,renk:MUT,hiza:'sag'});P.yaz(Rr,27,'Tarih: '+fd(h.tarih),{boyut:9,renk:MUT,hiza:'sag'});
@@ -1653,7 +1653,7 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
   if(!ilk){P.yaz(L,12,firma+'  ·  Cari Hesap Ekstresi  ·  '+c.ad,{boyut:8,renk:MUT});y=18;return}
   let fy=15,ty=20;
   if(LG){const lw=42,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6.5;ty=fy+5}
-  P.yaz(L,fy,firma,{f:'B',boyut:LG?12:15});
+  P.yaz(L,fy,firma,{f:'B',boyut:(P.sar(firma,'B',LG?12:15,Rr-L-84).length>1?9:(LG?12:15))});
   let yy=ty;firmaSatirlari().forEach(t=>P.sar(t,'R',8.5,90).forEach(l=>{bilgiSatir(P,L,yy,l,8.5,[95,95,95]);yy+=4.2}));
   P.yaz(Rr,15,'CARİ HESAP EKSTRESİ',{f:'B',boyut:14,hiza:'sag'});
   P.yaz(Rr,21,'Düzenleme tarihi: '+bugun,{boyut:8.5,renk:MUT,hiza:'sag'});
@@ -1671,27 +1671,27 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
  function tabloBasi(){
   P.kutu(L,y,Rr-L,7,DARK);const ty=y+4.8,o={f:'B',boyut:8,renk:YEL};
   const sg=Object.assign({hiza:'sag'},o),kdvBas=db.ayar.kdv!=null&&db.ayar.kdv!==''?'KDV %'+String(db.ayar.kdv).replace('.',','):'KDV';
-  P.yaz(13,ty,'Tarih',o);P.yaz(33,ty,'Açıklama',o);P.yaz(108,ty,'Fatura No',o);
-  P.yaz(144,ty,'Adet',sg);P.yaz(165,ty,'Birim Fiyat',sg);P.yaz(189,ty,"KDV Hariç",sg);P.yaz(212,ty,kdvBas,sg);
-  P.yaz(235,ty,'Borç (₺)',sg);P.yaz(253,ty,'Alacak (₺)',sg);P.yaz(Rr,ty,'Bakiye (₺)',sg);
+  P.yaz(13,ty,'Tarih',o);P.yaz(33,ty,'Açıklama',o);P.yaz(98,ty,'Fatura No',o);
+  P.yaz(148,ty,'Adet',sg);P.yaz(171,ty,'Birim Fiyat',sg);P.yaz(193,ty,"KDV Hariç",sg);P.yaz(214,ty,kdvBas,sg);
+  P.yaz(235,ty,'Borç (₺)',sg);P.yaz(256,ty,'Alacak (₺)',sg);P.yaz(Rr,ty,'Bakiye (₺)',sg);
   y+=7;
  }
  let sonGun=null;
  function satir(r){
-  const dl=P.sar(r.ad,'R',8.5,72),fl=P.sar(r.fatura||'-','R',8.5,30),kvl=r.oran!=null;
+  const dl=P.sar(r.ad,'R',8.5,62),fFs=P.sar(r.fatura||'-','R',8.5,37).length>1?7:8.5,fl=P.sar(r.fatura||'-','R',fFs,37),kvl=r.oran!=null;
   const hh=Math.max(4.2+(dl.length-1)*4.1+(r.alt?3.4:0),4.2+(fl.length-1)*4.1)+2.4;
   const yeniGun=sonGun!==null&&r.t!==sonGun;
-  if(y+hh+(yeniGun?0.8:0)>PH-25){sayfaBasla(false);tabloBasi()}
+  if(y+hh+(yeniGun?0.8:0)>PH-19){sayfaBasla(false);tabloBasi()}
   else if(yeniGun){P.kutu(L,y,Rr-L,0.8,[238,238,238]);y+=0.8}
   sonGun=r.t;
   const ty=y+4.2,n8={boyut:8.5,hiza:'sag'};
   P.yaz(13,ty,r.t?fd(r.t):'',{boyut:8.5});
   dl.forEach((l,i)=>P.yaz(33,ty+i*4.1,l,{boyut:8.5}));
   if(r.alt)P.yaz(33,ty+(dl.length-1)*4.1+3.4,r.alt,{boyut:7,renk:MUT});
-  fl.forEach((l,i)=>P.yaz(108,ty+i*4.1,l,{boyut:8.5}));
-  if(kvl){P.yaz(144,ty,String(r.adet).replace('.',','),n8);P.yaz(165,ty,pn(r.birim),n8);P.yaz(189,ty,pn(r.ara),n8);P.yaz(212,ty,pn(r.kv),n8)}
+  fl.forEach((l,i)=>P.yaz(98,ty+i*4.1,l,{boyut:fFs}));
+  if(kvl){P.yaz(148,ty,String(r.adet).replace('.',','),n8);P.yaz(171,ty,pn(r.birim),n8);P.yaz(193,ty,pn(r.ara),n8);P.yaz(214,ty,pn(r.kv),n8)}
   if(r.borc)P.yaz(235,ty,pn(r.borc),n8);
-  if(r.alacak)P.yaz(253,ty,pn(r.alacak),n8);
+  if(r.alacak)P.yaz(256,ty,pn(r.alacak),n8);
   P.yaz(Rr,ty,bakS(r.bak),{f:'B',boyut:8.5,hiza:'sag'});
   y+=hh;P.cizgi(L,y,Rr,y,[232,232,232],0.15);
  }
@@ -1903,7 +1903,7 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
   if(!ilk){P.yaz(L,12,altBaslik,{boyut:8,renk:MUT});y=18;return}
   let fy=15,ty=20;
   if(LG){const lw=42,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6.5;ty=fy+5}
-  P.yaz(L,fy,firma,{f:'B',boyut:LG?12:15});
+  P.yaz(L,fy,firma,{f:'B',boyut:(P.sar(firma,'B',LG?12:15,Rr-L-84).length>1?9:(LG?12:15))});
   let yy=ty;firmaSatirlari().forEach(t=>P.sar(t,'R',8.5,90).forEach(l=>{bilgiSatir(P,L,yy,l,8.5,[95,95,95]);yy+=4.2}));
   P.yaz(Rr,15,ustBaslik,{f:'B',boyut:14,hiza:'sag'});
   P.yaz(Rr,21,'Düzenleme tarihi: '+bugun,{boyut:8.5,renk:MUT,hiza:'sag'});
@@ -1963,7 +1963,7 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
    if(tumMu&&vm){if(r.yon==='giris')sat.push([fd(r.t),'Virman',{s:hesapEt(r)+' hesabına',boyut:7.5,renk:MUT},'',[r.ad||'Kasa-Banka aktarımı',{s:'Tutar: '+'₺'+pn(r.tutar)+' (toplam nakit değişmez)',boyut:7.5,renk:MUT}],'','','']);return}
    const g=r.yon==='giris'?r.tutar:0,c=r.yon==='cikis'?r.tutar:0;run=yuvarla(run+g-c);tg+=g;tc+=c;
    const ac=[r.kart&&((r.yontem==='havale'?'Banka: ':'Kart/POS: ')+r.kart),r.taksit&&(r.taksit+'. taksit'),r.ad,r.fatura&&('Fatura: '+r.fatura)].filter(Boolean);
-   sat.push([fd(r.t),[r.tur,tumMu?{s:hesapEt(r)+' · '+YONTEM_KISA[r.yontem],boyut:7,renk:MUT}:null],r.cari,ac,g?{s:pn(g),renk:GRN}:'',c?{s:pn(c),renk:RED}:'',{s:bakS(run),f:'B'}]);
+   sat.push([fd(r.t),[r.tur,tumMu?{s:hesapEt(r)+' · '+(YONTEM_KISA[r.yontem]||''),boyut:7,renk:MUT}:null],r.cari,ac,g?{s:pn(g),renk:GRN}:'',c?{s:pn(c),renk:RED}:'',{s:bakS(run),f:'B'}]);
   });
   tablo(kol,sat,'Seçilen dönemde hareket bulunmuyor.');
   const oz=[];if(bas&&Math.abs(devir)>0.004)oz.push(['Devir bakiyesi','₺'+bakS(devir)]);oz.push(['Toplam Giriş','₺'+pn(tg),GRN],['Toplam Çıkış','₺'+pn(tc),RED]);
@@ -2157,25 +2157,25 @@ function xlsxYaz(sayfalar){
  const xml=sayfalar.map((sh,si)=>{
   let ad=String(sh.ad||'Sayfa'+(si+1)).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31).trim()||'Sayfa'+(si+1);
   let n=2,o=ad;while(adlar.includes(o.toLowerCase())){o=ad.slice(0,28)+' '+n++}adlar.push(o.toLowerCase());sh._ad=o;
-  const ust=sh.ust||[],hr=ust.length,links=[];const rows=ust.concat([sh.kol.map(k=>({v:k.b,s:1}))],sh.satir);
+  const ust=sh.ust||[],hr=ust.length,links=[];const rows=ust.concat([sh.kol.map(k=>({v:k.b,s:/\(₺\)/.test(k.b)?11:1}))],sh.satir);
   const R=rows.map((r,ri)=>{
    const baslik=r&&!Array.isArray(r)&&r.baslik!=null;
    const cells=(baslik?[{v:r.baslik,s:6}]:r).map((c,ci)=>{
     if(c===''||c==null||c===false)return baslik?'':'';
-    const o=typeof c==='object'?c:{v:c,s:0},ref=xCol(ci)+(ri+1),s=o.s?' s="'+o.s+'"':'';if(o.link)links.push('<hyperlink ref="'+ref+'" location="'+xEsc("'"+o.link+"'!A1")+'" display="'+xEsc(String(o.v))+'"/>');
+    const o=typeof c==='object'?c:{v:c,s:0},ref=xCol(ci)+(ri+1),s=o.s?' s="'+o.s+'"':((ri>hr&&typeof o.v==='string'&&o.f==null)?' s="10"':'');if(o.link)links.push('<hyperlink ref="'+ref+'" location="'+xEsc("'"+o.link+"'!A1")+'" display="'+xEsc(String(o.v))+'"/>');
     if(o.f!=null){const v=o.v;if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'"'+s+'><f>'+xEsc(o.f)+'</f><v>'+v+'</v></c>';if(typeof v==='string')return '<c r="'+ref+'"'+s+' t="str"><f>'+xEsc(o.f)+'</f><v>'+xEsc(v)+'</v></c>';return '<c r="'+ref+'"'+s+'><f>'+xEsc(o.f)+'</f></c>'}
     return typeof o.v==='number'?'<c r="'+ref+'"'+s+'><v>'+o.v+'</v></c>':'<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+xEsc(o.v)+'</t></is></c>';
    }).join('');
-   return '<row r="'+(ri+1)+'"'+(ri===hr?' ht="20" customHeight="1"':'')+'>'+cells+'</row>';
+   return '<row r="'+(ri+1)+'"'+(ri===hr?' ht="'+(sh.kol.some(k=>String(k.b).length>(k.w||14)*0.9)?32:20)+'" customHeight="1"':'')+'>'+cells+'</row>';
   }).join('');
-  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"'+(si===0?' tabSelected="1"':'')+'><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><cols>'+sh.kol.map((k,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+(/\(₺\)/.test(k.b)?Math.max(k.w||14,19):(k.w||14))+'" customWidth="1"/>').join('')+'</cols><sheetData>'+R+'</sheetData>'+(sh.filtre&&rows.length>hr+1?'<autoFilter ref="A'+(hr+1)+':'+xCol(sh.kol.length-1)+rows.length+'"/>':'')+(links.length?'<hyperlinks>'+links.join('')+'</hyperlinks>':'')+'</worksheet>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"'+(si===0?' tabSelected="1"':'')+'><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><cols>'+sh.kol.map((k,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+(/\(₺\)/.test(k.b)?Math.max(k.w||14,19):(k.w||14))+'" customWidth="1"/>').join('')+'</cols><sheetData>'+R+'</sheetData>'+(sh.filtre&&rows.length>hr+1?'<autoFilter ref="A'+(hr+1)+':'+xCol(sh.kol.length-1)+rows.length+'"/>':'')+(links.length?'<hyperlinks>'+links.join('')+'</hyperlinks>':'')+'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
  });
  const f=[];
  f.push(['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sayfalar.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>']);
  f.push(['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
  f.push(['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sayfalar.map((s,i)=>'<sheet name="'+xEsc(s._ad)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><calcPr calcId="191029"/></workbook>']);
  f.push(['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sayfalar.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sayfalar.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>']);
- f.push(['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;₺&quot;#,##0.00;-&quot;₺&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="5"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFC400"/><name val="Calibri"/></font><font><u/><sz val="10"/><color rgb="FF0563C1"/><name val="Calibri"/></font><font><i/><sz val="9"/><color rgb="FF666666"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF111111"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF3DE"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
+ f.push(['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;₺&quot;#,##0.00;-&quot;₺&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="5"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFC400"/><name val="Calibri"/></font><font><u/><sz val="10"/><color rgb="FF0563C1"/><name val="Calibri"/></font><font><i/><sz val="9"/><color rgb="FF666666"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF111111"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF3DE"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
  xml.forEach((x,i)=>f.push(['xl/worksheets/sheet'+(i+1)+'.xml',x]));
  return zipYaz(f);
 }
@@ -2193,7 +2193,7 @@ function hazineXlsx(bolumler,bas,bit){
   liste.forEach(r=>{
    if(tumMu&&r.virman){if(r.yon==='giris')sat.push([XD(r.t),'Virman',hesapEt(r)+' hesabına','','',r.ad||'Kasa-Banka aktarımı','','','','','','']);return}
    const g=r.yon==='giris'?r.tutar:0,c=r.yon==='cikis'?r.tutar:0;run=yuvarla(run+g-c);tg+=g;tc+=c;
-   sat.push([XD(r.t),r.tur,HESAP_AD[r.hesap],YONTEM_KISA[r.yontem],r.cari||'',r.ad||'',kartBanka(r),r.taksit?r.taksit+'. taksit':'',r.fatura||'',g?XM(g):'',c?XM(c):'',XM(run)]);
+   sat.push([XD(r.t),r.tur,HESAP_AD[r.hesap],(YONTEM_KISA[r.yontem]||''),r.cari||'',r.ad||'',kartBanka(r),r.taksit?r.taksit+'. taksit':'',r.fatura||'',g?XM(g):'',c?XM(c):'',XM(run)]);
   });
   sat.push(['','','','','','','','','',XMK(tg),XMK(tc),XMK(run)]);
   sat[sat.length-1][0]=XT('TOPLAM / BAKİYE');
@@ -2310,7 +2310,7 @@ function ekstreXlsx(id,bas,bit,cekGoster){
   ['',XB('Düzenleme tarihi'),fd(today())],
   ['',XT('SONUÇ'),F('IF(G'+tr+'>0.004,"'+fq+', '+cn+' firmasından alacaklıdır (tutar: ₺"&FIXED(G'+tr+',2)&")",IF(G'+tr+'<-0.004,"'+cn+' firması, '+fq+' firmasından alacaklıdır (tutar: ₺"&FIXED(-G'+tr+',2)&")","Taraflar arasında borç/alacak bulunmamaktadır (hesap kapalı)"))',0,durum)],
   []];
- const sayfalar=[{ad:'Cari Ekstre',ust,freeze:false,kol:[{b:'Tarih',w:12},{b:'İşlem',w:46},{b:'Detay',w:34},{b:'Fatura',w:12},{b:'Borç (₺)',w:18},{b:'Alacak (₺)',w:18},{b:'Bakiye (₺)',w:18}],satir:sat}];
+ const sayfalar=[{ad:'Cari Ekstre',ust,freeze:false,kol:[{b:'Tarih',w:12},{b:'İşlem',w:42},{b:'Detay',w:46},{b:'Fatura',w:24},{b:'Borç (₺)',w:18},{b:'Alacak (₺)',w:18},{b:'Bakiye (₺)',w:18}],satir:sat}];
  /* bekleyen çek/senet: Excel'de ayrı sayfada da listelenir (bakiyeye zaten dahildir) */
  const bek=db.cekler.filter(x=>x.cariId===id&&x.durum==='bekliyor').sort((a,b)=>String(a.vade||'9').localeCompare(String(b.vade||'9')));
  if(bek.length){
@@ -2510,7 +2510,7 @@ function tumVeriXlsx(){
  let run=0;const HZs={Kasa:{g:0,c:0},Banka:{g:0,c:0}};let nG=0,nC=0;const hzU=12,hzH=hzU+2;
  const hzSat=hz.map((r,i)=>{const x=i+hzH,vm=r.virman,g=r.yon==='giris'?r.tutar:0,c=r.yon==='cikis'?r.tutar:0;
   if(!vm)run=r2(run+g-c);const hn=HESAP_AD[r.hesap];HZs[hn].g+=g;HZs[hn].c+=c;if(!vm){nG+=g;nC+=c}
-  return [XD(r.t),r.tur,hn,YONTEM_KISA[r.yontem],r.cari||'',r.ad||'',kartBanka(r),r.taksit?r.taksit+'. taksit':'',vm?'Evet':'Hayır',XM(g),XM(c),F((i?'L'+(x-1)+'+':'')+'IF(I'+x+'="Evet",0,J'+x+'-K'+x+')',2,run)]});
+  return [XD(r.t),r.tur,hn,(YONTEM_KISA[r.yontem]||''),r.cari||'',r.ad||'',kartBanka(r),r.taksit?r.taksit+'. taksit':'',vm?'Evet':'Hayır',XM(g),XM(c),F((i?'L'+(x-1)+'+':'')+'IF(I'+x+'="Evet",0,J'+x+'-K'+x+')',2,run)]});
  const hzKol=[{b:'Tarih',w:12},{b:'Tür',w:18},{b:'Hesap (Kasa/Banka)',w:12},{b:'Yöntem',w:13},{b:'Cari / Kişi',w:30},{b:'Açıklama',w:32},{b:'Kart / Banka',w:15},{b:'Taksit',w:10},{b:'Virman',w:8},{b:'Giriş (₺)',w:14},{b:'Çıkış (₺)',w:14},{b:'Toplam nakit bakiyesi (₺)',w:18}];
  const hzr=col=>"'"+SN.hz+"'!$"+col+'$'+hzH+':$'+col+'$'+(hz.length+hzH+1000),hzl=col=>'$'+col+'$'+hzH+':$'+col+'$'+(hz.length+hzH+1000);
  const hKasa=r2(HZs.Kasa.g-HZs.Kasa.c),hBanka=r2(HZs.Banka.g-HZs.Banka.c),hNakit=r2(nG-nC),hTb=taksitBekleyen();
@@ -3505,7 +3505,7 @@ async function bankaPdf(idler,bas,bit){
   const p0=P.adet();
   P.yeni();P.kutu(0,0,PW,3,OR);
   let fy=15;if(LG){const lw=42,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6.5}
-  P.yaz(L,fy,firma,{f:'B',boyut:LG?12:15});
+  P.yaz(L,fy,firma,{f:'B',boyut:(P.sar(firma,'B',LG?12:15,Rr-L-84).length>1?9:(LG?12:15))});
   P.yaz(Rr,15,'BANKA HESAP EKSTRESİ',{f:'B',boyut:14,hiza:'sag'});P.yaz(Rr,21,'Düzenleme tarihi: '+bugun,{boyut:8.5,renk:MUT,hiza:'sag'});P.yaz(Rr,25.5,'Dönem: '+donem,{boyut:8.5,renk:MUT,hiza:'sag'});
   y=Math.max(fy+4,30);P.cizgi(L,y,Rr,y,[220,220,220],0.3);y+=5;
   const bl=[ad,b&&b.iban?'IBAN / Hesap no: '+b.iban:''].filter(Boolean),h=7+bl.length*5.6;
@@ -3766,7 +3766,7 @@ async function teklifPdf(t){
   if(!ilk){P.yaz(L,12,firma+'  ·  Teklif '+t.no,{boyut:8,renk:MUT});y=18;return}
   let fy=15,ty=20;
   if(LG){const lw=42,lh=lw*LG.h/LG.w;P.resim(L,7,lw,lh);fy=7+lh+6.5;ty=fy+5}
-  P.yaz(L,fy,firma,{f:'B',boyut:LG?12:15});
+  P.yaz(L,fy,firma,{f:'B',boyut:(P.sar(firma,'B',LG?12:15,Rr-L-84).length>1?9:(LG?12:15))});
   let yy=ty;firmaSatirlari().forEach(x=>P.sar(x,'R',8.5,90).forEach(l=>{bilgiSatir(P,L,yy,l,8.5,[95,95,95]);yy+=4.2}));
   P.yaz(Rr,15,'TEKLİF',{f:'B',boyut:16,hiza:'sag',renk:OR});
   P.yaz(Rr,21,'No: '+t.no,{boyut:8.5,renk:MUT,hiza:'sag'});
@@ -3864,4 +3864,3 @@ function cikisSor(){
 }
 baslat();
 </script>
-</body></html>
