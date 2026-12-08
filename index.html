@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.5',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.6',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1532,8 +1532,8 @@ function pdfYazici(R,B,LG,yatay){
   adet(){return sayfalar.length},
   sirala(idx){const y=idx.map(i=>sayfalar[i]),k=sayfalar.filter((_,i)=>!idx.includes(i));sayfalar.length=0;y.forEach(p=>sayfalar.push(p));k.forEach(p=>sayfalar.push(p))},
   olc(s,f,b){return F[f].pt(String(s),b)/PT},
-  yaz(x,y,s,o){o=o||{};const f=o.f||'R',b=o.boyut||9;s=String(s==null?'':s);if(!s)return;
-   const w=F[f].pt(s,b);let px=x*PT;if(o.hiza==='sag')px-=w;else if(o.hiza==='orta')px-=w/2;
+  yaz(x,y,s,o){o=o||{};const f=o.f||'R';let b=o.boyut||9;s=String(s==null?'':s);if(!s)return;
+   let w=F[f].pt(s,b);if(o.max&&w/PT>o.max){b=Math.max(5,b*o.max/(w/PT));w=F[f].pt(s,b)}let px=x*PT;if(o.hiza==='sag')px-=w;else if(o.hiza==='orta')px-=w/2;
    ak.push('BT /'+f+' '+q(b)+' Tf '+rg(o.renk||[17,17,17])+' rg '+q(px)+' '+q(H-y*PT)+' Td '+F[f].hex(s)+' Tj ET')},
   resim(x,y,w,h){if(!LG)return;kullanildi=true;ak.push('q '+q(w*PT)+' 0 0 '+q(h*PT)+' '+q(x*PT)+' '+q(H-(y+h)*PT)+' cm /Im1 Do Q')},
   kutu(x,y,w,h,c){ak.push(rg(c)+' rg '+q(x*PT)+' '+q(H-(y+h)*PT)+' '+q(w*PT)+' '+q(h*PT)+' re f')},
@@ -1684,15 +1684,15 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
   if(y+hh+(yeniGun?0.8:0)>PH-19){sayfaBasla(false);tabloBasi()}
   else if(yeniGun){P.kutu(L,y,Rr-L,0.8,[238,238,238]);y+=0.8}
   sonGun=r.t;
-  const ty=y+4.2,n8={boyut:8.5,hiza:'sag'};
+  const ty=y+4.2,n8={boyut:8.5,hiza:'sag'},m=x=>Object.assign({max:x},n8);
   P.yaz(13,ty,r.t?fd(r.t):'',{boyut:8.5});
   dl.forEach((l,i)=>P.yaz(33,ty+i*4.1,l,{boyut:8.5}));
   if(r.alt)P.yaz(33,ty+(dl.length-1)*4.1+3.4,r.alt,{boyut:7,renk:MUT});
   fl.forEach((l,i)=>P.yaz(98,ty+i*4.1,l,{boyut:fFs}));
-  if(kvl){P.yaz(148,ty,String(r.adet).replace('.',','),n8);P.yaz(171,ty,pn(r.birim),n8);P.yaz(193,ty,pn(r.ara),n8);P.yaz(214,ty,pn(r.kv),n8)}
-  if(r.borc)P.yaz(235,ty,pn(r.borc),n8);
-  if(r.alacak)P.yaz(256,ty,pn(r.alacak),n8);
-  P.yaz(Rr,ty,bakS(r.bak),{f:'B',boyut:8.5,hiza:'sag'});
+  if(kvl){P.yaz(148,ty,String(r.adet).replace('.',','),m(11));P.yaz(171,ty,pn(r.birim),m(21));P.yaz(193,ty,pn(r.ara),m(21));P.yaz(214,ty,pn(r.kv),m(19))}
+  if(r.borc)P.yaz(235,ty,pn(r.borc),m(20));
+  if(r.alacak)P.yaz(256,ty,pn(r.alacak),m(20));
+  P.yaz(Rr,ty,bakS(r.bak),{f:'B',boyut:8.5,hiza:'sag',max:27});
   y+=hh;P.cizgi(L,y,Rr,y,[232,232,232],0.15);
  }
  const ozet=[];
@@ -1934,7 +1934,7 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
    const hh=Math.max(1,...cl.map(c=>c.length))*4.1+2.6;
    if(y+hh>272){sayfaBasla(false);tabloBasi()}
    if(z++%2)P.kutu(L,y,Rr-L,hh,[250,250,250]);
-   cl.forEach((lines,i)=>lines.forEach((l,j)=>P.yaz(kol[i].x,y+4.2+j*4.1,l.s,{f:l.f,boyut:l.boyut||8.5,renk:l.renk,hiza:kol[i].r?'sag':undefined})));
+   cl.forEach((lines,i)=>lines.forEach((l,j)=>P.yaz(kol[i].x,y+4.2+j*4.1,l.s,{f:l.f,boyut:l.boyut||8.5,renk:l.renk,hiza:kol[i].r?'sag':undefined,max:kol[i].r?kol[i].w:undefined})));
    y+=hh;P.cizgi(L,y,Rr,y,[232,232,232],0.15);
   });
  }
