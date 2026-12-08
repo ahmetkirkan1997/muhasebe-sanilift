@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.3',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.4',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1246,7 +1246,8 @@ async function yedekDriveApi(icerik,ad){
  const ana=await klasor('Sanilift Muhasebe'),yil=await klasor('Yedek '+new Date().getFullYear(),ana);
  const meta={name:ad,mimeType:'application/json',parents:[yil]};
  const B='sanilift'+Date.now(),body='--'+B+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+B+'\r\nContent-Type: application/json\r\n\r\n'+icerik+'\r\n--'+B+'--';
- const yeni=await driveFetch(tok,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+ const yeni=await driveFetch(tok,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+ if(yeni.size&&+yeni.size<icerik.length*0.9)throw new Error('Yükleme eksik tamamlandı (boyut uyuşmuyor), tekrar deneyin');
  /* yıl klasöründe yalnızca en yeni 3 yedek kalır; eskileri Drive çöp kutusuna taşınır */
  let silinen=0;
  try{
@@ -1256,6 +1257,9 @@ async function yedekDriveApi(icerik,ad){
  }catch(e){}
  return {...yeni,silinen,yil:new Date().getFullYear()};
 }
+async function driveYedekler(tok){
+ const L=await driveFetch(tok,'https://www.googleapis.com/drive/v3/files?pageSize=30&orderBy=createdTime%20desc&fields=files(id,name,createdTime,size)&q='+encodeURIComponent("trashed=false and name contains 'sanilift-yedek-' and mimeType='application/json'"));
+ return (L.files||[]).filter(x=>/^sanilift-yedek-.*\.json$/.test(x.name)).slice(0,6)}
 async function driveSonYedek(tok){
  const L=await driveFetch(tok,'https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=createdTime%20desc&fields=files(id,name,createdTime)&q='+encodeURIComponent("trashed=false and name contains 'sanilift-yedek-' and mimeType='application/json'"));
  return (L.files||[]).find(x=>/^sanilift-yedek-.*\.json$/.test(x.name))||null}
@@ -1282,8 +1286,11 @@ async function driveGeriYukle(tok0){
   toast('Google Drive\'a bağlanılıyor…',3000);
   const tok=(typeof tok0==='string'&&tok0)||await driveToken(),F='https://www.googleapis.com/drive/v3/files';
   lsSet('driveBagli','1');
-  const f=await driveSonYedek(tok);
-  if(!f){toast('Drive\'da kayıtlı yedek bulunamadı. Önce "Google Drive\'a Yedekle" ile bir yedek alın',6000);return}
+  const liste=await driveYedekler(tok);
+  if(!liste.length){toast('Drive\'da kayıtlı yedek bulunamadı. Önce "Google Drive\'a Yedekle" ile bir yedek alın',6000);return}
+  const f=await new Promise(res=>{const m=$('#modal');m.innerHTML='<div class="box"><h3>☁️ Hangi yedek yüklensin?</h3><p style="color:var(--mut);font-size:13px;margin:8px 0;line-height:1.5">Drive\'daki son yedekler (en yeni üstte). Telefondan veya bilgisayardan aldığınız yedeğin saatine bakıp seçin.</p>'+liste.map((x,i)=>'<button class="btn '+(i?'ghost':'')+'" data-i="'+i+'" style="width:100%;margin:5px 0;text-align:left;white-space:normal">'+(i?'':'⭐ En yeni · ')+esc(new Date(x.createdTime).toLocaleString('tr-TR'))+' · '+(/telefon/.test(x.name)?'📱 telefon':/bilgisayar/.test(x.name)?'💻 bilgisayar':'')+' <small style="opacity:.7">'+Math.round((+x.size||0)/1024)+' KB</small></button>').join('')+'<div class="row end" style="margin-top:10px"><button class="btn ghost" id="dy_x">Vazgeç</button></div></div>';m.classList.add('open');
+   m.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{closeM();res(liste[+b.dataset.i])});$('#dy_x').onclick=()=>{closeM();res(null)}});
+  if(!f)return;
   const r=await fetch(F+'/'+f.id+'?alt=media',{headers:{Authorization:'Bearer '+tok}});
   if(!r.ok)throw new Error('Drive '+r.status);
   const txt=await r.text();
@@ -1291,7 +1298,7 @@ async function driveGeriYukle(tok0){
  }catch(e){if(e&&e.iptal){toast('Google bağlantısı iptal edildi');return}toast('Drive\'dan yedek alınamadı: '+(e&&e.message||'hata'),6000)}
 }
 async function yedekDrive(){
- const ad='sanilift-yedek-'+tarihSaat()+'.json',icerik=await zarfMetni(),basari=()=>{lsSet(BKEY,new Date().toISOString());dirty=false;if(ROUTE==='panel'||ROUTE==='ayarlar')render()};
+ const ad='sanilift-yedek-'+tarihSaat()+(window.matchMedia('(pointer:coarse)').matches?'-telefon':'-bilgisayar')+'.json',icerik=await zarfMetni(),basari=()=>{lsSet(BKEY,new Date().toISOString());dirty=false;if(ROUTE==='panel'||ROUTE==='ayarlar')render()};
  if(driveUygun()){
   try{toast('Google Drive\'a yükleniyor…',3000);const r=await yedekDriveApi(icerik,ad);lsSet('driveBagli','1');basari();toast('✓ Drive\'a yedeklendi: Sanilift Muhasebe / Yedek '+r.yil+' / '+r.name+(r.silinen?' ('+r.silinen+' eski yedek çöp kutusuna taşındı)':''),7000);return}
   catch(e){if(e&&e.iptal){toast('Google bağlantısı iptal edildi');return}toast('Drive\'a doğrudan yüklenemedi ('+(e&&e.message||'hata')+'). Paylaşım yolu deneniyor…',5000)}
@@ -3415,7 +3422,8 @@ function giderEkle(tur,d){
  });
 }
 function giderListe(){
- return db.kasa.filter(k=>k.yon==='cikis'&&!k.virman).filter(k=>(giderTur==='hepsi'||giderTuru(k)===giderTur)&&(giderAy==='hepsi'||String(k.tarih).slice(0,7)===giderAy)).sort((a,b)=>String(b.tarih).localeCompare(String(a.tarih)));
+ const sira=new Map();db.kasa.forEach((k,i)=>sira.set(k,i));
+ return db.kasa.filter(k=>k.yon==='cikis'&&!k.virman).filter(k=>(giderTur==='hepsi'||giderTuru(k)===giderTur)&&(giderAy==='hepsi'||String(k.tarih).slice(0,7)===giderAy)).sort((a,b)=>String(b.tarih).localeCompare(String(a.tarih))||sira.get(b)-sira.get(a));
 }
 const KASA_IKON='<svg class="kasaikon kucuk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="15" rx="2"/><rect x="5.5" y="6.5" width="13" height="9" rx="1"/><circle cx="11" cy="11" r="2.6"/><path d="M11 8.4v1.2M11 12.4v1.2M8.4 11h1.2M12.4 11h1.2"/><path d="M16.5 9.5v3"/><path d="M5.5 18.5v2M18.5 18.5v2"/></svg>';
 function taksitBolum(){
