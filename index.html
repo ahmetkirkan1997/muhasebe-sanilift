@@ -322,7 +322,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.21.6',SURUM_TARIH='03.12.2026';
+const SURUM='1.21.7',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -1678,7 +1678,8 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
  }
  let sonGun=null;
  function satir(r){
-  const dl=P.sar(r.ad,'R',8.5,62),fFs=P.sar(r.fatura||'-','R',8.5,37).length>1?7:8.5,fl=P.sar(r.fatura||'-','R',fFs,37),kvl=r.oran!=null;
+  let dFs=8.5,dl=P.sar(r.ad,'R',dFs,62);while(dl.length>2&&dFs>6.5){dFs-=0.5;dl=P.sar(r.ad,'R',dFs,62)}
+  const fFs=P.sar(r.fatura||'-','R',8.5,37).length>1?7:8.5,fl=P.sar(r.fatura||'-','R',fFs,37),kvl=r.oran!=null;
   const hh=Math.max(4.2+(dl.length-1)*4.1+(r.alt?3.4:0),4.2+(fl.length-1)*4.1)+2.4;
   const yeniGun=sonGun!==null&&r.t!==sonGun;
   if(y+hh+(yeniGun?0.8:0)>PH-19){sayfaBasla(false);tabloBasi()}
@@ -1686,7 +1687,7 @@ async function ekstrePdf(id,bas,bit,cekGoster,ozetSayfa){
   sonGun=r.t;
   const ty=y+4.2,n8={boyut:8.5,hiza:'sag'},m=x=>Object.assign({max:x},n8);
   P.yaz(13,ty,r.t?fd(r.t):'',{boyut:8.5});
-  dl.forEach((l,i)=>P.yaz(33,ty+i*4.1,l,{boyut:8.5}));
+  dl.forEach((l,i)=>P.yaz(33,ty+i*4.1,l,{boyut:dFs}));
   if(r.alt)P.yaz(33,ty+(dl.length-1)*4.1+3.4,r.alt,{boyut:7,renk:MUT});
   fl.forEach((l,i)=>P.yaz(98,ty+i*4.1,l,{boyut:fFs}));
   if(kvl){P.yaz(148,ty,String(r.adet).replace('.',','),m(11));P.yaz(171,ty,pn(r.birim),m(21));P.yaz(193,ty,pn(r.ara),m(21));P.yaz(214,ty,pn(r.kv),m(19))}
@@ -1910,7 +1911,7 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
   P.yaz(Rr,25.5,'Dönem: '+donem,{boyut:8.5,renk:MUT,hiza:'sag'});
   y=Math.max(yy,28)+2;P.cizgi(L,y,Rr,y,[220,220,220],0.3);y+=5;
  }
- const hucre=(v,w)=>{const out=[];(Array.isArray(v)?v:[v]).forEach(it=>{if(!it)return;const o=typeof it==='object'?it:{s:it};P.sar(String(o.s),o.f||'R',o.boyut||8.5,w).forEach(l=>out.push({s:l,renk:o.renk,f:o.f,boyut:o.boyut}))});return out};
+ const hucre=(v,w)=>{const out=[];(Array.isArray(v)?v:[v]).forEach(it=>{if(!it)return;const o=typeof it==='object'?it:{s:it};{let fs=o.boyut||8.5,ls=P.sar(String(o.s),o.f||'R',fs,w);while(ls.length>2&&fs>6.5){fs-=0.5;ls=P.sar(String(o.s),o.f||'R',fs,w)}ls.forEach(l=>out.push({s:l,renk:o.renk,f:o.f,boyut:fs}))}});return out};
  function tabloBasi(){
   P.kutu(L,y,Rr-L,7,DARK);const ty=y+4.8;
   aktifKol.forEach(k=>P.yaz(k.x,ty,k.b,{f:'B',boyut:8,renk:YEL,hiza:k.r?'sag':undefined}));
