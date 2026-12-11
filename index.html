@@ -326,7 +326,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.22.2',SURUM_TARIH='03.12.2026';
+const SURUM='1.22.3',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -2334,12 +2334,12 @@ function kdvAylik(){
   if(h.tip!=='satis'&&h.tip!=='alis')return;
   const t=String(h.tarih||'').slice(0,7);if(!/^\d{4}-\d{2}$/.test(t))return;
   const top=tot(h),oran=+h.kdv||0,matrah=hsap(h).ara,kdv=yuvarla(hsap(h).kv-hsap(h).tv);
-  const m=M[t]||(M[t]={ay:t,smat:0,skdv:0,amat:0,akdv:0});
-  if(h.tip==='satis'){m.smat+=matrah;m.skdv+=kdv}else{m.amat+=matrah;m.akdv+=kdv}
+  const m=M[t]||(M[t]={ay:t,smat:0,skdv:0,amat:0,akdv:0,tevA:0,tevS:0});
+  if(h.tip==='satis'){m.smat+=matrah;m.skdv+=kdv;m.tevS+=hsap(h).tv}else{m.amat+=matrah;m.akdv+=kdv;m.tevA+=hsap(h).tv}
  });
  let dev=0;
  return Object.keys(M).sort().map(k=>{
-  const m=M[k];['smat','skdv','amat','akdv'].forEach(x=>m[x]=yuvarla(m[x]));
+  const m=M[k];['smat','skdv','amat','akdv','tevA','tevS'].forEach(x=>m[x]=yuvarla(m[x]));
   const fark=yuvarla(m.skdv-m.akdv-dev);m.oncekiDevir=dev;
   if(fark>=0){m.odenecek=fark;m.devreden=0}else{m.odenecek=0;m.devreden=-fark}
   dev=m.devreden;return m;
@@ -2354,15 +2354,16 @@ function kdvKart(){
 }
 function kdvForm(){
  const L=kdvAylik(),m=$('#modal');
- const tr=L.slice().reverse().map(x=>'<tr><td>'+kdvAyAd(x.ay)+'</td><td class="r">'+pn(x.smat)+'</td><td class="r">'+pn(x.skdv)+'</td><td class="r">'+pn(x.amat)+'</td><td class="r">'+pn(x.akdv)+'</td><td class="r '+(x.odenecek>0?'red':'green')+'">'+(x.odenecek>0?pn(x.odenecek):x.devreden>0?'devreden '+pn(x.devreden):'0,00')+'</td></tr>').join('');
- m.innerHTML='<div class="box" style="max-width:920px"><h3>🧮 Aylık KDV Özeti</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Alış ve satış hareketlerindeki KDV’den hesaplanır. Ay içinde indirilecek KDV, hesaplanan KDV’den fazlaysa fark sonraki aya devreder. Tevkifatlı faturalarda tevkif edilen KDV’nin sizin tarafınızdan ayrıca beyan edilip ödenen kısmı bu tabloya yansıtılmaz; tabloda yalnızca tevkifat düşüldükten sonraki net KDV vardır. Tevkifat KDV ödemesini Giderler → Vergi Gideri → “KDV tevkifatı (sorumlu sıfatıyla)” olarak girin. Bu tablo bilgilendirme amaçlıdır; beyanname öncesi muhasebecinizle teyit edin.</p><div style="overflow:auto;max-height:50vh"><table class="kdvt"><thead><tr><th>Ay</th><th class="r">Satış matrah</th><th class="r">Hesaplanan KDV</th><th class="r">Alış matrah</th><th class="r">İndirilecek KDV</th><th class="r">Ödenecek / Devreden</th></tr></thead><tbody>'+tr+'</tbody></table></div><div class="row end"><button class="btn ghost" id="kd_v">Kapat</button><button class="btn" id="kd_x">📊 Excel Olarak Kaydet</button></div></div>';
+ const tvVar=L.some(x=>x.tevA||x.tevS);
+ const tr=L.slice().reverse().map(x=>'<tr><td>'+kdvAyAd(x.ay)+'</td><td class="r">'+pn(x.smat)+'</td><td class="r">'+pn(x.skdv)+'</td><td class="r">'+pn(x.amat)+'</td><td class="r">'+pn(x.akdv)+'</td><td class="r '+(x.odenecek>0?'red':'green')+'">'+(x.odenecek>0?pn(x.odenecek):x.devreden>0?'devreden '+pn(x.devreden):'0,00')+'</td>'+(tvVar?'<td class="r">'+(x.tevA?pn(x.tevA):'-')+'</td><td class="r">'+(x.tevS?pn(x.tevS):'-')+'</td>':'')+'</tr>').join('');
+ m.innerHTML='<div class="box" style="max-width:920px"><h3>🧮 Aylık KDV Özeti</h3><p style="color:var(--mut);font-size:12.5px;margin:8px 0;line-height:1.5">Alış ve satış hareketlerindeki KDV’den hesaplanır. Ay içinde indirilecek KDV, hesaplanan KDV’den fazlaysa fark sonraki aya devreder. Tevkifatlı faturalarda tevkif edilen KDV’nin sizin tarafınızdan ayrıca beyan edilip ödenen kısmı bu tabloya yansıtılmaz; tabloda yalnızca tevkifat düşüldükten sonraki net KDV vardır. Tevkifat KDV ödemesini Giderler → Vergi Gideri → “KDV tevkifatı (sorumlu sıfatıyla)” olarak girin. Bu tablo bilgilendirme amaçlıdır; beyanname öncesi muhasebecinizle teyit edin.</p><div style="overflow:auto;max-height:50vh"><table class="kdvt"><thead><tr><th>Ay</th><th class="r">Satış matrah</th><th class="r">Hesaplanan KDV</th><th class="r">Alış matrah</th><th class="r">İndirilecek KDV</th><th class="r">Ödenecek / Devreden</th>'+(tvVar?'<th class="r">Tevkifat KDV (alış, ödenecek)</th><th class="r">Tevkifat KDV (satış)</th>':'')+'</tr></thead><tbody>'+tr+'</tbody></table></div><div class="row end"><button class="btn ghost" id="kd_v">Kapat</button><button class="btn" id="kd_x">📊 Excel Olarak Kaydet</button></div></div>';
  m.classList.add('open');
  $('#kd_v').onclick=closeM;
  $('#kd_x').onclick=async()=>{
-  const sat=L.map(x=>[kdvAyAd(x.ay),XM(x.smat),XM(x.skdv),XM(x.amat),XM(x.akdv),XM(x.oncekiDevir),XM(x.odenecek),XM(x.devreden)]);
+  const sat=L.map(x=>[kdvAyAd(x.ay),XM(x.smat),XM(x.skdv),XM(x.amat),XM(x.akdv),XM(x.oncekiDevir),XM(x.odenecek),XM(x.devreden),XM(x.tevA),XM(x.tevS)]);
   const T=k=>L.reduce((a,x)=>a+x[k],0);
-  sat.push([XT('TOPLAM'),XMK(T('smat')),XMK(T('skdv')),XMK(T('amat')),XMK(T('akdv')),'','','']);
-  const blob=xlsxYaz([{ad:'Aylık KDV',kol:[{b:'Ay',w:16},{b:'Satış matrahı (₺)',w:18},{b:'Hesaplanan KDV (₺)',w:19},{b:'Alış matrahı (₺)',w:18},{b:'İndirilecek KDV (₺)',w:19},{b:'Önceki aydan devreden (₺)',w:24},{b:'Ödenecek KDV (₺)',w:18},{b:'Devreden KDV (₺)',w:18}],satir:sat}]);
+  sat.push([XT('TOPLAM'),XMK(T('smat')),XMK(T('skdv')),XMK(T('amat')),XMK(T('akdv')),'','','',XMK(T('tevA')),XMK(T('tevS'))]);
+  const blob=xlsxYaz([{ad:'Aylık KDV',kol:[{b:'Ay',w:16},{b:'Satış matrahı (₺)',w:18},{b:'Hesaplanan KDV (₺)',w:19},{b:'Alış matrahı (₺)',w:18},{b:'İndirilecek KDV (₺)',w:19},{b:'Önceki aydan devreden (₺)',w:24},{b:'Ödenecek KDV (₺)',w:18},{b:'Devreden KDV (₺)',w:18},{b:'Tevkifat KDV — alış, sorumlu sıfatıyla ödenecek (₺)',w:26},{b:'Tevkifat KDV — satış, müşteri öder (₺)',w:24}],satir:sat}]);
   const ad='aylik-kdv-ozeti-'+today()+'.xlsx',r=await dosyaKaydet(blob,ad);
   toast(r==='ok'?'Excel kaydedildi: '+ad:r==='iptal'?'Kaydetme iptal edildi':'⚠️ Excel kaydedilemedi',5000);
  };
@@ -3092,7 +3093,7 @@ function pgCari(id){
   <div class="card stat "><small>VERECEK (borcumuz)</small><b class="${b.verecek>0?'red':'green'}">${fmt(b.verecek)}</b>${b.fazlaTah>0.004?`<small style="margin-top:4px">dahil: ${fmt(b.fazlaTah)} fazla tahsilat</small>`:''}</div>
   <div class="card stat "><small>GENEL TOPLAM</small><b class="${clr(b.net)}">${fmt(b.net)}</b></div>
  </div>
- ${(()=>{const t=tevkToplam(id);if(!t.alis&&!t.satis)return '';return `<div class="card" style="margin:10px 0"><small style="color:var(--mut)">🧾 KDV TEVKİFATI (toplam)</small><div style="margin-top:4px">${t.alis?`<span class="red">Alışlarda tevkif edilen KDV: <b>${fmt(t.alis)}</b></span>`:''}${t.alis&&t.satis?' · ':''}${t.satis?`<span class="green">Satışlarda tevkif edilen KDV: <b>${fmt(t.satis)}</b></span>`:''}</div><small style="display:block;margin-top:4px;color:var(--mut)">Alışlardaki tutarı siz sorumlu sıfatıyla beyan edip ödersiniz; satışlardaki tutarı müşteriniz öder. Cari bakiyeye bu tutarlar dahil değildir.</small></div>`})()}
+ ${(()=>{const t=tevkToplam(id);if(!t.alis&&!t.satis)return '';return `<div class="card" style="margin:10px 0"><small style="color:var(--mut)">🧾 KDV TEVKİFATI (toplam)</small><div style="margin-top:4px">${t.alis?`<span class="red">Alışlarda tevkif edilen KDV: <b>${fmt(t.alis)}</b></span>`:''}${t.alis&&t.satis?' · ':''}${t.satis?`<span class="green">Satışlarda tevkif edilen KDV: <b>${fmt(t.satis)}</b></span>`:''}</div>${(()=>{const M={};db.hareketler.forEach(h=>{if(h.cariId!==id||(h.tip!=='alis'&&h.tip!=='satis')||!(+h.tevk>0))return;const a=String(h.tarih||'').slice(0,7),m=M[a]||(M[a]={alis:0,satis:0});m[h.tip]=yuvarla(m[h.tip]+hsap(h).tv)});const ks=Object.keys(M).sort().reverse();return `<div style="margin-top:8px;font-size:13px">${ks.map(a=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:2px 0;border-top:1px solid #ffffff14"><span>${kdvAyAd(a)}</span><span>${M[a].alis?`<span class="red">Alış: ${fmt(M[a].alis)}</span>`:''}${M[a].alis&&M[a].satis?' · ':''}${M[a].satis?`<span class="green">Satış: ${fmt(M[a].satis)}</span>`:''}</span></div>`).join('')}</div>`})()}<small style="display:block;margin-top:4px;color:var(--mut)">Alışlardaki tutarı siz sorumlu sıfatıyla beyan edip ödersiniz; satışlardaki tutarı müşteriniz öder. Cari bakiyeye bu tutarlar dahil değildir.</small></div>`})()}
  ${(()=>{const k=bekleyenCek(id);return k.adet?`<div class="card" style="margin:10px 0"><small style="color:var(--mut)">🕓 BEKLEYEN ÇEK / SENET (${k.adet} adet)</small><div style="margin-top:4px">${k.alacak?`<span class="green">Alınacak: <b>${fmt(k.alacak)}</b></span>`:''}${k.alacak&&k.verecek?' · ':''}${k.verecek?`<span class="red">Verilecek: <b>${fmt(k.verecek)}</b></span>`:''}</div><small style="display:block;margin-top:4px;color:var(--mut)">Bakiyeye ve ekstreye dahildir; tahsil/ödeme yapılınca kasa veya bankaya işlenir.</small></div>`:''})()}
  <div class="row" style="margin:14px 0">
   <button class="btn" onclick="hareketEkle('${id}','alis')">+ Alış</button>
