@@ -348,7 +348,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.23.1',SURUM_TARIH='03.12.2026';
+const SURUM='1.23.2',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -3464,7 +3464,7 @@ function giderEkle(tur,d){
   ...(tur==='maas'?kisiAlanlari(d,'maas'):[]),
   ...(tur==='sgk'?[...kisiAlanlari(d,'sgk'),{name:'sgkTur',label:'Prim türü',type:'select',value:d?d.sgkTur||SGK_TURLERI[0]:SGK_TURLERI[0],options:SGK_TURLERI.map(x=>[x,x])}]:[]),
   ...(tur==='vergi'?[{name:'vergiTur',label:'Vergi türü',type:'select',value:d?d.vergiTur||'KDV':'KDV',options:VERGI_TURLERI.map(x=>[x,x])}]:[]),
-  {name:'aciklama',label:tur==='maas'?'Açıklama (örn. Ekim maaşı, avans, prim)':tur==='sgk'?'Açıklama / dönem (örn. Ekim 2026 SGK primi)':tur==='vergi'?'Açıklama / dönem (örn. Ekim 2026 KDV)':'Açıklama (örn. kira, elektrik, yakıt)',req:tur==='maas'||tur==='vergi'||tur==='sgk'?0:1,value:d?d.aciklama||'':''},
+  {name:'aciklama',ilk:1,label:tur==='maas'?'Açıklama (örn. Ekim maaşı, avans, prim)':tur==='sgk'?'Açıklama / dönem (örn. Ekim 2026 SGK primi)':tur==='vergi'?'Açıklama / dönem (örn. Ekim 2026 KDV)':'Açıklama (örn. kira, elektrik, yakıt)',req:tur==='maas'||tur==='vergi'||tur==='sgk'?0:1,value:d?d.aciklama||'':''},
   {name:'odeme',label:'Nasıl ödendi?',type:'select',value:d?d.odeme||'nakit':'nakit',options:[['nakit','Nakit (kasadan)'],['havale','Banka havalesi / EFT (bankadan)'],['kart','Kredi kartı (banka)']]},
   ...bankaSecAlan(d,'Hangi banka hesabından? (havale / kart için)'),
   {name:'karsiBanka',label:'Alıcı banka — havale için (isteğe bağlı)',value:d?d.karsiBanka||'':''},
