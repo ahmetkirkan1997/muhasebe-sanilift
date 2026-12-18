@@ -265,7 +265,7 @@ function hazine(){
 
 /* ---------- Modal / Form ---------- */
 /* masaüstünde kenara tıklayınca kapanmaz; sağ üstte ✕ düğmesi ve Esc tuşu kapatır */
-new MutationObserver(()=>{const b=document.querySelector('#modal.open .box');if(b&&!b.querySelector(':scope>.mx')){const x=document.createElement('button');x.type='button';x.className='mx';x.setAttribute('aria-label','Kapat');x.title='Kapat (Esc)';x.textContent='✕';x.onclick=()=>closeM();b.prepend(x);if(!b.querySelector('#q_n')){setTimeout(()=>{const e=b.querySelector('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([disabled]),select:not([disabled]),textarea:not([disabled])');if(e&&document.activeElement!==e){try{e.focus({preventScroll:true});if(/^(text|number|search|tel|email)?$/.test(e.type||'')&&e.select)e.select()}catch(_){}}},40)}}}).observe(document.getElementById('modal'),{childList:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{const b=document.querySelector('#modal.open .box');if(b&&!b.querySelector(':scope>.mx')){const x=document.createElement('button');x.type='button';x.className='mx';x.setAttribute('aria-label','Kapat');x.title='Kapat (Esc)';x.textContent='✕';x.onclick=()=>closeM();b.prepend(x);if(!b.querySelector('#q_n')){setTimeout(()=>{const e=b.querySelector('[data-ilk]')||b.querySelector('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([disabled]),select:not([disabled]),textarea:not([disabled])');if(e&&document.activeElement!==e){try{e.focus({preventScroll:true});if(/^(text|number|search|tel|email)?$/.test(e.type||'')&&e.select)e.select()}catch(_){}}},40)}}}).observe(document.getElementById('modal'),{childList:true,attributes:true,attributeFilter:['class']});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('#modal.open'))closeM()});
 function closeM(){$('#modal').classList.remove('open');$('#modal').innerHTML=''}
 function fld(f){
@@ -273,8 +273,8 @@ function fld(f){
  let inp;
  if(f.type==='select')inp=`<select name="${f.name}" id="f_${f.name}">${f.options.map(o=>`<option value="${esc(o[0])}" ${o[0]==v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
  else if(f.type==='textarea')inp=`<textarea name="${f.name}" id="f_${f.name}" rows="${f.rows||2}">${esc(v)}</textarea>`;
- else if(f.type==='number'&&(f.name==='birim'||f.name==='tutar'||f.name==='mahsup'))inp=`<input name="${f.name}" id="f_${f.name}" type="text" inputmode="decimal" autocomplete="off" data-para="1" data-v="${esc(v)}" value="" ${f.req?'required':''}>`;
- else inp=`<input name="${f.name}" id="f_${f.name}" type="${f.type||'text'}" ${f.type==='number'?'step="'+(f.step||'any')+'" inputmode="decimal"':''} value="${esc(v)}" ${f.req?'required':''}>`;
+ else if(f.type==='number'&&(f.name==='birim'||f.name==='tutar'||f.name==='mahsup'))inp=`<input name="${f.name}" id="f_${f.name}" ${f.ilk?'data-ilk="1" ':''}type="text" inputmode="decimal" autocomplete="off" data-para="1" data-v="${esc(v)}" value="" ${f.req?'required':''}>`;
+ else inp=`<input name="${f.name}" id="f_${f.name}" ${f.ilk?'data-ilk="1" ':''}type="${f.type||'text'}" ${f.type==='number'?'step="'+(f.step||'any')+'" inputmode="decimal"':''} value="${esc(v)}" ${f.req?'required':''}>`;
  return `<label>${f.label}</label>${inp}`;
 }
 function numOku(el,v){return paraAlan(el)?paraOku(el):(parseFloat(String(v).replace(',','.'))||0)}
@@ -348,7 +348,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.23.0',SURUM_TARIH='03.12.2026';
+const SURUM='1.23.1',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -3176,7 +3176,7 @@ function hareketEkle(cariId,tip,d){
   setTimeout(urunBagla,0);
   form(E+(tip==='alis'?'Malzeme Alışı (Satın Alma)':'Malzeme Satışı'),[
    {name:'tarih',label:'Tarih',type:'date',value:d?d.tarih:today(),req:1},
-   {name:'urun',label:'Ürün / Malzeme Adı',req:1,value:d?d.urun||'':''},
+   {name:'urun',label:'Ürün / Malzeme Adı',req:1,ilk:1,value:d?d.urun||'':''},
    {name:'adet',label:'Adet',type:'number',value:d?d.adet:1},
    {name:'fiyatTur',label:'Girdiğiniz birim fiyat',type:'select',value:d&&d.fiyatDahil?'dahil':'haric',options:[['haric','KDV hariç fiyat'],['dahil','KDV dahil fiyat']]},
    {name:'birim',label:'Birim Fiyat (yukarıda seçtiğiniz türe göre)',type:'number',value:d?(d.fiyatDahil&&d.birimDahil!=null?d.birimDahil:d.birim):''},
@@ -3193,7 +3193,7 @@ function hareketEkle(cariId,tip,d){
  }else{
   form(E+(tip==='odeme'?'Ödeme Yaptım (Verecekten düşer)':'Tahsilat Aldım (Alacaktan düşer)'),[
    {name:'tarih',label:'Tarih',type:'date',value:d?d.tarih:today(),req:1},
-   {name:'tutar',label:'Tutar (₺)',type:'number',req:1,step:'0.01',value:d?tot(d):''},
+   {name:'tutar',label:'Tutar (₺)',type:'number',req:1,ilk:1,step:'0.01',value:d?tot(d):''},
    {name:'odeme',label:tip==='odeme'?'Nasıl ödendi?':'Nasıl tahsil edildi?',type:'select',value:d?d.odeme||'nakit':'nakit',options:[['nakit','Nakit (kasa)'],['havale','Banka havalesi / EFT (banka)'],['kart','Kredi kartı (banka)']]},
    ...bankaSecAlan(d,'Hangi banka hesabı? (havale / kredi kartı için)'),
    {name:'karsiBanka',label:tip==='tahsilat'?'Ödeyen banka — havale için elle yazın (isteğe bağlı)':'Alıcı banka — havale için elle yazın (isteğe bağlı)',value:d?d.karsiBanka||'':''},
