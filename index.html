@@ -348,7 +348,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.23.2',SURUM_TARIH='03.12.2026';
+const SURUM='1.23.3',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -2020,7 +2020,7 @@ async function hazinePdf(bolumler,bas,bit,dosyaBaslik){
   const oz=[];if(bas&&Math.abs(devir)>0.004)oz.push(['Devir bakiyesi','₺'+bakS(devir)]);oz.push(['Toplam Giriş','₺'+pn(tg),GRN],['Toplam Çıkış','₺'+pn(tc),RED]);
   if(tumMu){const hs={};E.forEach(r=>{if(bit&&r.t>bit)return;const k=r.hesap==='banka'?'b:'+(r.bankaId||''):'kasa';hs[k]=(hs[k]||0)+(r.yon==='giris'?r.tutar:-r.tutar)});
    const ks=Object.keys(hs).sort((a,b)=>a==='kasa'?-1:b==='kasa'?1:a.localeCompare(b));
-   if(ks.length>1){oz.push(['— Hesap bazında bakiye —','']);ks.forEach(k=>{const v=yuvarla(hs[k]);oz.push([k==='kasa'?'   Kasa (nakit)':'   '+(k==='b:'?'Banka (hesap belirtilmemiş)':bankaAd(k.slice(2))),'₺'+bakS(v),v<-0.004?RED:undefined])})}}
+   if(ks.length>1){oz.push(['— Hesap bazında bakiye —','']);ks.forEach(k=>{const v=yuvarla(hs[k]);oz.push([k==='kasa'?'   Kasa (nakit)':'   '+(k==='b:'?'Banka atanmamış işlemler':bankaAd(k.slice(2))),'₺'+bakS(v),v<-0.004?RED:undefined])})}}
   ozetKutusu(oz,[tumMu?'TOPLAM NAKİT':'BAKİYE','₺'+bakS(run),run<-0.004?RED:DARK]);
  }
  /* ---- kredi kartı ---- */
@@ -2251,7 +2251,7 @@ function hazineXlsx(bolumler,bas,bit){
   if(tumMu){const hs={};E.forEach(r=>{if(bit&&r.t>bit)return;const k=r.hesap==='banka'?'b:'+(r.bankaId||''):'kasa';hs[k]=(hs[k]||0)+(r.yon==='giris'?r.tutar:-r.tutar)});
    const ks=Object.keys(hs).sort((a,b)=>a==='kasa'?-1:b==='kasa'?1:a.localeCompare(b));
    if(ks.length>1){sat.push(['','','','','','','','','','','','']);sat.push([XT('Hesap bazında bakiye'),'','','','','','','','','','','']);
-    ks.forEach(k=>sat.push([XT(k==='kasa'?'Kasa (nakit)':k==='b:'?'Banka (hesap belirtilmemiş)':bankaAd(k.slice(2))),'','','','','','','','','','',XM(yuvarla(hs[k]))]))}}
+    ks.forEach(k=>sat.push([XT(k==='kasa'?'Kasa (nakit)':k==='b:'?'Banka atanmamış işlemler':bankaAd(k.slice(2))),'','','','','','','','','','',XM(yuvarla(hs[k]))]))}}
   return{ad,kol:[{b:'Tarih',w:12},{b:'Tür',w:18},{b:'Hesap',w:12},{b:'Yöntem',w:13},{b:'Cari / Kişi',w:26},{b:'Açıklama',w:34},{b:'Kart / Banka',w:16},{b:'Taksit',w:10},{b:'Fatura',w:12},{b:'Giriş (₺)',w:14},{b:'Çıkış (₺)',w:14},{b:'Bakiye (₺)',w:14}],satir:sat};
  }
  function kartS(ad){
@@ -2813,7 +2813,7 @@ function yasSheet(){
 function bankaSheet(){
  const H=hazine(),F=(f,s,v)=>({f,s,v}),r0=5,L=[];
  bankaListe().forEach(b=>L.push([b.ad,b.iban||'',H.bankalar[b.id]||{giris:0,cikis:0}]));
- if(H.bankalar['']&&(H.bankalar[''].giris||H.bankalar[''].cikis))L.push(['Hesap belirtilmemiş','',H.bankalar['']]);
+ if(H.bankalar['']&&(H.bankalar[''].giris||H.bankalar[''].cikis))L.push(['Banka atanmamış işlemler','',H.bankalar['']]);
  const sat=L.map((x,i)=>{const r=r0+i,v=x[2];return [x[0],x[1],XM(v.giris),XM(v.cikis),F('C'+r+'-D'+r,2,yuvarla(v.giris-v.cikis))]});
  const n=L.length,top=k=>yuvarla(L.reduce((a,x)=>a+(k==='g'?x[2].giris:k==='c'?x[2].cikis:x[2].giris-x[2].cikis),0));
  if(n)sat.push([XT('TOPLAM BANKA'),'',F('SUM(C'+r0+':C'+(r0+n-1)+')',2,top('g')),F('SUM(D'+r0+':D'+(r0+n-1)+')',2,top('c')),F('SUM(E'+r0+':E'+(r0+n-1)+')',2,top('b'))]);
@@ -3558,7 +3558,7 @@ async function bankaPdf(idler,bas,bit){
  const tabloBasi=()=>{P.kutu(L,y,Rr-L,7,DARK);const o={f:'B',boyut:8,renk:YEL},sg=Object.assign({hiza:'sag'},o),t=y+4.8;
   P.yaz(13,t,'Tarih',o);P.yaz(33,t,'Tür',o);P.yaz(78,t,'Cari / Açıklama',o);P.yaz(225,t,'Giriş (₺)',sg);P.yaz(255,t,'Çıkış (₺)',sg);P.yaz(Rr,t,'Bakiye (₺)',sg);y+=7};
  for(const id of idler){
-  ad=id==='yok'?'Hesap belirtilmemiş':bankaAd(id);if(!ad)continue;const b=bankaListe().find(x=>x.id===id);
+  ad=id==='yok'?'Banka atanmamış işlemler':bankaAd(id);if(!ad)continue;const b=bankaListe().find(x=>x.id===id);
   const tum=defter.filter(r=>id==='yok'?!r.bankaId:r.bankaId===id).sort((a,c)=>String(a.t).localeCompare(String(c.t)));
   const net=r=>r.yon==='giris'?r.tutar:-r.tutar;
   const onc=bas?tum.filter(r=>r.t<bas):[],devir=onc.reduce((a,r)=>a+net(r),0);
@@ -3600,7 +3600,7 @@ function bankaEkstreForm(){
  if(!B.length&&!yokVar){toast('Önce banka hesabı oluşturun');return}
  const m=$('#modal');
  m.innerHTML='<div class="box"><h3>📄 Banka Hesap Ekstresi (PDF)</h3><p style="color:var(--mut);font-size:13px;margin:8px 0;line-height:1.5">Seçtiğiniz banka hesabının giriş/çıkış hareketleri ve yürüyen bakiyesiyle ekstresi hazırlanır. "Tüm hesaplar" seçilirse her hesap ayrı sayfalarda tek PDF olur.</p>'
-  +'<label for="b_h">Hesap</label><select id="b_h">'+(B.length+(yokVar?1:0)>1?'<option value="hepsi">Tüm hesaplar</option>':'')+B.map(b=>'<option value="'+b.id+'"'+(bankaSec===b.id?' selected':'')+'>'+esc(b.ad)+'</option>').join('')+(yokVar?'<option value="yok">Hesap belirtilmemiş</option>':'')+'</select>'
+  +'<label for="b_h">Hesap</label><select id="b_h">'+(B.length+(yokVar?1:0)>1?'<option value="hepsi">Tüm hesaplar</option>':'')+B.map(b=>'<option value="'+b.id+'"'+(bankaSec===b.id?' selected':'')+'>'+esc(b.ad)+'</option>').join('')+(yokVar?'<option value="yok">Banka atanmamış işlemler</option>':'')+'</select>'
   +'<label for="b_bas">Başlangıç tarihi (isteğe bağlı)</label><input id="b_bas" type="date"><label for="b_bit">Bitiş tarihi (isteğe bağlı)</label><input id="b_bit" type="date">'
   +'<div class="row end"><button class="btn ghost" id="b_v">Vazgeç</button><button class="btn" id="b_o">📄 PDF Oluştur</button></div></div>';
  m.classList.add('open');$('#b_v').onclick=closeM;
@@ -3609,7 +3609,7 @@ function bankaEkstreForm(){
   if(bas&&bit&&bas>bit){toast('Başlangıç tarihi bitiş tarihinden sonra olamaz');return}
   const ids=h==='hepsi'?[...B.map(b=>b.id),...(yokVar?['yok']:[])]:[h];
   const btn=$('#b_o');btn.disabled=true;btn.textContent='Hazırlanıyor…';
-  try{const blob=await bankaPdf(ids,bas,bit),ad='banka-ekstre-'+(h==='hepsi'?'tum-hesaplar':dosyaAdi(h==='yok'?'belirtilmemis':bankaAd(h)))+'-'+today()+'.pdf',r=await dosyaKaydet(blob,ad);closeM();
+  try{const blob=await bankaPdf(ids,bas,bit),ad='banka-ekstre-'+(h==='hepsi'?'tum-hesaplar':dosyaAdi(h==='yok'?'banka-atanmamis':bankaAd(h)))+'-'+today()+'.pdf',r=await dosyaKaydet(blob,ad);closeM();
    toast(r==='ok'?'PDF kaydedildi: '+ad:r==='iptal'?'Kaydetme iptal edildi':'⚠️ PDF kaydedilemedi. Sayfayı Chrome tarayıcısında açmayı deneyin.',6000)}
   catch(e){btn.disabled=false;btn.textContent='📄 PDF Oluştur';toast('PDF oluşturulamadı: '+(e&&e.message||e),5000)}
  };
@@ -3716,7 +3716,7 @@ function bankaForm(id){
 function bankaSil(id){
  const b=bankaListe().find(x=>x.id===id);if(!b)return;
  const n=hazineDefter().filter(r=>r.bankaId===id&&!String(r.id).startsWith('acilis-')).length;
- ask('"'+b.ad+'" hesabı silinsin mi?'+(n?' Bu hesaba bağlı '+n+' hareket silinmez; "hesap belirtilmemiş banka" altında kalır.':'')+(+b.acilis?' Hesabın açılış bakiyesi ('+fmt(b.acilis)+') da toplamdan düşer.':''),'Sil').then(ok=>{if(!ok)return;
+ ask('"'+b.ad+'" hesabı silinsin mi?'+(n?' Bu hesaba bağlı '+n+' hareket silinmez; "Banka atanmamış işlemler" altında kalır.':'')+(+b.acilis?' Hesabın açılış bakiyesi ('+fmt(b.acilis)+') da toplamdan düşer.':''),'Sil').then(ok=>{if(!ok)return;
   [...db.kasa,...db.hareketler,...db.cekler,...(db.tekrar||[])].forEach(x=>{if(x.bankaId===id)delete x.bankaId});
   db.bankalar=db.bankalar.filter(x=>x.id!==id);if(bankaSec===id)bankaSec='';save();render()});
 }
@@ -3745,7 +3745,7 @@ function pgBankalar(){
  const tb=(k,l)=>`<button class="${bankaSec===k?'on':''}" onclick="bankaSec='${k}';render()">${l}</button>`;
  return `<div class="top"><h2>🏦 Banka Hesaplarım</h2><div class="row"><button class="btn" onclick="bankaForm()">+ Banka Hesabı</button><button class="btn ghost" onclick="kasaEkle('giris')">+ Para Girişi (Transfer)</button><button class="btn ghost" onclick="kasaEkle('cikis')">− Para Çıkışı</button><button class="btn ghost" onclick="virmanEkle()">🔁 Virman</button><button class="btn ghost" onclick="bankaEkstreForm()">📄 Banka Ekstresi (PDF)</button><button class="btn ghost" onclick="mutabakatForm()">🔍 Mutabakat</button></div></div>
  <div class="card stat" style="margin-bottom:12px"><small>TOPLAM BANKA (tüm hesaplar)</small><b class="${clr(h.banka.bakiye)}" style="font-size:28px">${fmt(h.banka.bakiye)}</b><small style="margin-top:4px">Giriş ${fmt(h.banka.giris)} · Çıkış ${fmt(h.banka.cikis)}</small></div>
- ${B.length?`<div class="grid g2" style="margin-bottom:12px">${B.map(b=>kart(b.id,b.ad,b.iban,h.bankalar[b.id],`<div style="display:flex;gap:6px;margin-top:6px" onclick="event.stopPropagation()"><button class="btn ghost sm" onclick="bankaForm('${b.id}')">✎ Düzenle</button><button class="btn dng sm" onclick="bankaSil('${b.id}')">✕</button></div>`)).join('')}${yokVar?kart('yok','Hesap belirtilmemiş','Banka seçilmeden girilen hareketler',yok):''}</div>`:'<div class="empty" style="margin-bottom:12px">Henüz banka hesabı yok. "+ Banka Hesabı" ile oluşturun; sonra havale, kredi kartı, çek tahsilatı ve transferlerde hangi hesaba işleneceğini seçebilirsiniz.</div>'}
+ ${B.length?`<div class="grid g2" style="margin-bottom:12px">${B.map(b=>kart(b.id,b.ad,b.iban,h.bankalar[b.id],`<div style="display:flex;gap:6px;margin-top:6px" onclick="event.stopPropagation()"><button class="btn ghost sm" onclick="bankaForm('${b.id}')">✎ Düzenle</button><button class="btn dng sm" onclick="bankaSil('${b.id}')">✕</button></div>`)).join('')}${yokVar?kart('yok','Banka atanmamış işlemler','Banka seçilmeden girilen havale/kart hareketleri (örn. kartla çapraz ödemeler)',yok):''}</div>`:'<div class="empty" style="margin-bottom:12px">Henüz banka hesabı yok. "+ Banka Hesabı" ile oluşturun; sonra havale, kredi kartı, çek tahsilatı ve transferlerde hangi hesaba işleneceğini seçebilirsiniz.</div>'}
  <div class="tabs" style="margin-bottom:10px">${tb('','Tümü')}${B.map(b=>tb(b.id,esc(b.ad))).join('')}${yokVar&&B.length?tb('yok','Belirtilmemiş'):''}</div>
  ${L.length?`<div class="tw"><table><tr><th>Tarih</th><th>Tür</th><th>Hesap</th><th>Cari / Açıklama</th><th class="r">Giriş</th><th class="r">Çıkış</th>${bankaSec&&bankaSec!=='yok'?'<th class="r">Bakiye</th>':''}<th></th></tr>${L.map(r=>`<tr data-rid="${r.id}"><td>${fd(r.t)}</td><td>${esc(r.tur)}${r.taksit?'<br><small style="color:var(--y)">'+esc(r.taksit)+'. taksit</small>':''}</td><td>${esc(r.bankaId?bankaAd(r.bankaId):'—')}</td><td>${esc([r.cari,r.ad,r.kart].filter(Boolean).join(' · '))}</td><td class="r green">${r.yon==='giris'?fmt(r.tutar):''}</td><td class="r red">${r.yon==='cikis'?fmt(r.tutar):''}</td>${bankaSec&&bankaSec!=='yok'?`<td class="r"><b class="${clr(r.run)}">${fmt(r.run)}</b></td>`:''}<td style="white-space:nowrap"><button class="btn ghost sm" onclick="kayitDuzenle('${r.id}')">✎</button>${String(r.id).startsWith('acilis-')?'':` <button class="btn dng sm" onclick="kayitSil('${r.id}')">✕</button>`}</td></tr>`).join('')}</table></div>`:'<div class="empty">Bu hesapta hareket yok.</div>'}
  <p style="color:var(--mut);font-size:12px;margin-top:10px">Banka havalesi, kredi kartı (vadesi gelen taksitler), tahsil edilen/ödenen çek-senetler ve transferler seçtiğiniz banka hesabına işlenir. Toplam banka tutarı Genel Hazine ve Panel'deki "Bankadaki Nakit" kartında görünür.</p>`;
