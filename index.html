@@ -291,6 +291,9 @@ function form(title,fields,onSave,opt={}){
   try{onSave(o)}catch(err){toast('Hata: '+err.message);return}
   closeM();render();toast('Kaydedildi ✓')};
  $('#fsave').onclick=doSave;
+ {const od=f.elements.odeme,gz=n=>{const e=f.elements[n];if(!e)return null;return [e.previousElementSibling&&e.previousElementSibling.tagName==='LABEL'?e.previousElementSibling:null,e]},gs=[gz('bankaSec'),gz('karsiBanka')].filter(Boolean);
+  if(od&&od.tagName==='SELECT'&&gs.length){const ay=()=>{const n=od.value==='nakit';gs.forEach(g=>g.forEach(x=>{if(x)x.style.display=n?'none':''}))};od.addEventListener('change',ay);ay()}
+  const hs=f.elements.hesapSec,kb=gz('karsiBanka');if(hs&&hs.tagName==='SELECT'&&kb){const ay=()=>{kb.forEach(x=>{if(x)x.style.display=hs.value==='kasa'?'none':''})};hs.addEventListener('change',ay);ay()}}
  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();doSave()}});
  if(opt.prev){const up=()=>{const o={};fields.forEach(x=>{let v=f.elements[x.name].value;o[x.name]=x.type==='number'?numOku(f.elements[x.name],v):v});$('#prev').innerHTML=opt.prev(o)};f.oninput=up;up()}
 }
@@ -348,7 +351,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.23.6',SURUM_TARIH='03.12.2026';
+const SURUM='1.23.7',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
