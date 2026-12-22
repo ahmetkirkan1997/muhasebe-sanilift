@@ -126,7 +126,6 @@ html[data-tema=beyaz] nav a.on,html[data-tema=lavanta] nav a.on{background:color
  <a href="javascript:void(0)" onclick="go('bankalar')" data-r="bankalar"><span>🏦</span>Bankalar</a>
  <a href="javascript:void(0)" onclick="go('hazine')" data-r="hazine"><span><svg class="kasaikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="15" rx="2"/><rect x="5.5" y="6.5" width="13" height="9" rx="1"/><circle cx="11" cy="11" r="2.6"/><path d="M11 8.4v1.2M11 12.4v1.2M8.4 11h1.2M12.4 11h1.2"/><path d="M16.5 9.5v3"/><path d="M5.5 18.5v2M18.5 18.5v2"/></svg></span>Hazine</a>
  <a href="javascript:void(0)" onclick="go('cek')" data-r="cek" class="ek"><span>🧾</span>Çek/Senet</a>
- <a href="javascript:void(0)" onclick="go('yontem')" data-r="yontem" class="ek"><span>💳</span>Ödeme Yöntemleri</a>
  <a href="javascript:void(0)" onclick="go('kasa')" data-r="kasa" class="ek"><span>💵</span>Kasa</a>
  <a href="javascript:void(0)" onclick="go('giderler')" data-r="giderler" class="ek"><span>💸</span>Giderler</a>
  <a href="javascript:void(0)" onclick="go('personel')" data-r="personel" class="ek"><span>👷</span>Personel</a>
@@ -352,7 +351,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.23.8',SURUM_TARIH='03.12.2026';
+const SURUM='1.23.9',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -498,7 +497,7 @@ function render(){
   if(r[0]==='cariler')A.innerHTML=pgCariler();
   else if(r[0]==='cari')A.innerHTML=pgCari(r[1]);
   else if(r[0]==='cek')A.innerHTML=pgCek();
-  else if(r[0]==='yontem')A.innerHTML=pgYontem();
+  else if(r[0]==='yontem'){ROUTE='hazine';A.innerHTML=pgHazine()}
   else if(r[0]==='hazine')A.innerHTML=pgHazine();
   else if(r[0]==='bankalar')A.innerHTML=pgBankalar();
   else if(r[0]==='kasa')A.innerHTML=pgKasa();
@@ -3300,10 +3299,6 @@ function cekEkle(cariId,d){
   {name:'not',label:'Not (isteğe bağlı)',value:d?d.not||'':''}
  ],o=>{if(d){Object.assign(d,o)}else db.cekler.push({id:uid(),durum:'bekliyor',...o});save()});
 }
-function pgYontem(){
- return `<div class="top"><h2>💳 Ödeme Yöntemleri</h2><div class="row"><button class="btn" onclick="nakitKartEkle('nakit')">💵 Nakit</button><button class="btn" onclick="nakitKartEkle('havale')">🏦 Banka Havalesi</button><button class="btn" onclick="nakitKartEkle('kart')">💳 Kredi Kartı</button><button class="btn ghost" onclick="caprazEkle('')">🔁 Kartla Çapraz</button></div></div>
- <p style="color:var(--mut);font-size:12.5px;margin:0 0 4px;line-height:1.5">Çek/senet dışındaki tüm nakit, banka havalesi ve kredi kartı hareketleri burada toplanır.</p>`+nakitKartBolum().replace(/^<h3[^>]*>.*?<\/h3>/,'');
-}
 function pgCek(){
  const t=cekToplam();
  let list=db.cekler.slice().sort((a,b)=>(a.vade||'9').localeCompare(b.vade||'9'));
@@ -3439,6 +3434,8 @@ function pgHazine(){
  </div>
  <p style="color:var(--mut);font-size:12px;margin:10px 0">Nakit işlemler kasaya; banka havalesi, kredi kartı ve tahsil edilen/ödenen çek-senetler bankaya işlenir. Elle girişler ve giderler aşağıda listelenir.</p>
  ${taksitBolum()}
+ <div class="row" style="margin:18px 0 0"><button class="btn" onclick="nakitKartEkle('nakit')">💵 Nakit</button><button class="btn" onclick="nakitKartEkle('havale')">🏦 Banka Havalesi</button><button class="btn" onclick="nakitKartEkle('kart')">💳 Kredi Kartı</button><button class="btn ghost" onclick="caprazEkle('')">🔁 Kartla Çapraz</button></div>
+ ${nakitKartBolum()}
  <h3 style="margin:22px 0 8px">Elle Para Girişleri</h3>
  ${list.length?`<div class="tw"><table><tr><th>Tarih</th><th>Yön</th><th>Açıklama</th><th class="r">Tutar</th><th></th></tr>${list.map(k=>`<tr data-rid="${k.id}"><td>${fd(k.tarih)}</td><td><span class="tag ${k.yon==='giris'?'t-satis':'t-alis'}">${k.yon==='giris'?'Giriş':'Çıkış'}</span></td><td>${esc([hesapEt(k),odemeEtiket(k),k.karsiBanka&&!k.odeme?bankaEtiket(k,k.yon):'',k.aciklama].filter(Boolean).join(' · '))}</td><td class="r"><b class="${k.yon==='giris'?'green':'red'}">${fmt(k.tutar)}</b></td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="kayitDuzenle('${k.id}')">✎</button> <button class="btn dng sm" onclick="kasaSil('${k.id}')">✕</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Elle para girişi yok.</div>'}
  ${(()=>{const v=db.kasa.filter(k=>k.virman&&k.yon==='giris').sort((a,b)=>b.tarih.localeCompare(a.tarih));return v.length?`<h3 style="margin:22px 0 8px">🔁 Kasa ↔ Banka Virmanları</h3><div class="tw"><table><tr><th>Tarih</th><th>İşlem</th><th>Açıklama</th><th class="r">Tutar</th><th></th></tr>${v.map(k=>`<tr data-rid="${k.id}"><td>${fd(k.tarih)}</td><td>${esc(virmanYonu(k))}</td><td>${esc(k.aciklama||'')}</td><td class="r"><b>${fmt(k.tutar)}</b></td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="kayitDuzenle('${k.id}')">✎</button> <button class="btn dng sm" onclick="kasaSil('${k.id}')">✕</button></td></tr>`).join('')}</table></div>`:''})()}`;
