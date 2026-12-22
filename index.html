@@ -348,7 +348,7 @@ async function kilitle(msg){
  girisGoster(msg);
 }
 function legacyVar(){try{return !!lsGet(KEY)}catch(e){return false}}
-const SURUM='1.23.5',SURUM_TARIH='03.12.2026';
+const SURUM='1.23.6',SURUM_TARIH='03.12.2026';
 function surumEtiket(){return 'Sürüm '+SURUM+' · '+SURUM_TARIH}
 function girisGoster(mesaj){
  let k=$('#kilit');if(!k){k=document.createElement('div');k.id='kilit';document.body.appendChild(k)}
@@ -871,7 +871,7 @@ function pgPersonel(){
   const o=pOzet(p.ad,ay),h=pOzet(p.ad,''),b=pBilgi(p.ad),yil=pListe().filter(r=>r.kisi===p.ad&&r.tur==='mesai'&&String(r.tarih).slice(0,4)===ay.slice(0,4)).reduce((a,r)=>a+(+r.saat||0),0);
   const st=(l,v,c)=>'<div style="min-width:0"><small style="color:var(--mut);display:block">'+l+'</small><b'+(c?' class="'+c+'"':'')+'>'+v+'</b></div>';
   return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><b style="font-size:16px;overflow-wrap:anywhere">'+esc(p.ad)+'</b>'+(p.sahip?' <span class="tag">Şirket sahibi</span>':'')+'<br><small style="color:var(--mut)">'+(b.saatlik>0?'Saatlik ücret: <b style="color:var(--tx)">'+fmt(b.saatlik)+'</b>'+((+b.carpan||1)!==1?' × '+sayiS(b.carpan):''):'⚠️ Saatlik ücret girilmemiş')+(b.aylik>0?' · Aylık maaş: <b style="color:var(--tx)">'+fmt(b.aylik)+'</b> (günlük '+fmt(yuvarla(b.aylik/30))+')':'')+(b.tel?' · '+esc(b.tel):'')+(b.giris?' · İşe giriş: '+fd(b.giris):'')+'</small></div>'
-   +'<div style="white-space:nowrap"><button class="btn sm" onclick="puantajForm('+pArg(p.ad)+')">+ Kayıt Gir</button> <button class="btn sm" onclick="perMaasOde('+pArg(p.ad)+')">💰 Maaş Öde</button> <button class="btn sm" onclick="perAvans('+pArg(p.ad)+')">🪙 Avans Ver</button> <button class="btn sm" onclick="perOde('+pArg(p.ad)+')">💸 Mesai Öde</button> <button class="btn ghost sm" onclick="perDetay('+pArg(p.ad)+')">Detay</button> <button class="btn ghost sm" onclick="personelForm('+pArg(p.ad)+')">✎</button> <button class="btn dng sm" onclick="personelSil('+pArg(p.ad)+')">✕</button></div></div>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:6px;max-width:100%"><button class="btn sm" onclick="puantajForm('+pArg(p.ad)+')">+ Kayıt Gir</button> <button class="btn sm" onclick="perMaasOde('+pArg(p.ad)+')">💰 Maaş Öde</button> <button class="btn sm" onclick="perAvans('+pArg(p.ad)+')">🪙 Avans Ver</button> <button class="btn sm" onclick="perOde('+pArg(p.ad)+')">💸 Mesai Öde</button> <button class="btn ghost sm" onclick="perDetay('+pArg(p.ad)+')">Detay</button> <button class="btn ghost sm" onclick="personelForm('+pArg(p.ad)+')">✎</button> <button class="btn dng sm" onclick="personelSil('+pArg(p.ad)+')">✕</button></div></div>'
    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
    +st('Devamsızlık ('+ayAdiYil(ay)+')',sayiS(o.dev)+' gün',o.dev?'red':'')+(b.aylik>0?st('Devamsızlık kesintisi',fmt(o.kesinti),o.kesinti?'red':''):'')+st('Ücretli izin',sayiS(o.izin)+' gün')+st('Raporlu',sayiS(o.rapor)+' gün')+st('Mesai saati',sayiS(o.saat)+' sa')+st('Mesai ücreti (bu ay)',fmt(o.tutar),'yel')
    +'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
